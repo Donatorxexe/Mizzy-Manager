@@ -1,0 +1,601 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: window
+    width: 1240
+    height: 800
+    minimumWidth: 900
+    minimumHeight: 640
+    visible: true
+    title: "Mizzy Manager"
+    color: "#11111b"
+
+    property string activePage: "Overview"
+    property color textPrimary: "#cdd6f4"
+    property color textMuted: "#9399b2"
+    property color surface: "#181825"
+    property color surfaceRaised: "#1e1e2e"
+    property color border: "#313244"
+    property color accent: "#cba6f7"
+    property color green: "#a6e3a1"
+    property color blue: "#89b4fa"
+    property color peach: "#fab387"
+
+    Component.onDestruction: systemMonitor.stop()
+
+    Rectangle {
+        anchors.fill: parent
+        color: window.color
+
+        RowLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // Navigation rail
+            Rectangle {
+                Layout.preferredWidth: 238
+                Layout.fillHeight: true
+                color: "#181825"
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 22
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Rectangle {
+                            width: 42; height: 42; radius: 13
+                            color: "#302747"
+                            border.color: "#51406d"
+                            Label {
+                                anchors.centerIn: parent
+                                text: "M"
+                                color: window.accent
+                                font.pixelSize: 25
+                                font.bold: true
+                            }
+                        }
+                        ColumnLayout {
+                            spacing: 1
+                            Label { text: "MIZZY"; color: window.textPrimary; font.pixelSize: 18; font.bold: true; }
+                            Label { text: "MANAGER"; color: window.textMuted; font.pixelSize: 10; font.letterSpacing: 2.2 }
+                        }
+                    }
+
+                    Item { Layout.preferredHeight: 28 }
+                    Label {
+                        text: "WORKSPACE"
+                        color: "#6c7086"
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.letterSpacing: 1.5
+                        leftPadding: 10
+                    }
+
+                    ScrollView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        contentWidth: availableWidth
+                        ColumnLayout {
+                            width: parent.width
+                    Repeater {
+                        model: [
+                            { name: "Overview", glyph: "◫" },
+                            { name: "Performance", glyph: "⌁" },
+                            { name: "Hardware", glyph: "▦" },
+                            { name: "Storage", glyph: "▤" },
+                            { name: "Network", glyph: "⌘" },
+                            { name: "Processes", glyph: "≋" },
+                            { name: "Sensors", glyph: "◉" },
+                            { name: "CPU cores", glyph: "▦" },
+                            { name: "GPU", glyph: "▣" },
+                            { name: "Cooling", glyph: "◉" },
+                            { name: "USB", glyph: "↔" },
+                            { name: "Displays", glyph: "▭" },
+                            { name: "Gaming", glyph: "◇" },
+                            { name: "Wireless", glyph: "⌁" },
+                            { name: "Diagnostics", glyph: "⊙" }
+                        ]
+                        delegate: Button {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 44
+                            flat: true
+                            onClicked: window.activePage = modelData.name
+                            background: Rectangle {
+                                radius: 10
+                                color: window.activePage === modelData.name ? "#302747" : (parent.hovered ? "#242436" : "transparent")
+                                border.color: window.activePage === modelData.name ? "#51406d" : "transparent"
+                            }
+                            contentItem: RowLayout {
+                                spacing: 13
+                                Label {
+                                    text: modelData.glyph
+                                    color: window.activePage === modelData.name ? window.accent : "#7f849c"
+                                    font.pixelSize: 19
+                                    Layout.leftMargin: 5
+                                }
+                                Label {
+                                    text: modelData.name
+                                    color: window.activePage === modelData.name ? window.textPrimary : "#a6adc8"
+                                    font.pixelSize: 13
+                                    font.weight: window.activePage === modelData.name ? Font.DemiBold : Font.Normal
+                                    Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    visible: window.activePage === modelData.name
+                                    width: 5; height: 5; radius: 3
+                                    color: window.accent
+                                }
+                            }
+                        }
+                    }
+
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        radius: 12
+                        color: "#202031"
+                        border.color: window.border
+                        implicitHeight: 78
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 13
+                            spacing: 5
+                            Label { text: "EVOLUTION 2.0"; color: window.textPrimary; font.pixelSize: 11; font.bold: true; }
+                            Label { text: "Early development build"; color: window.textMuted; font.pixelSize: 10; }
+                            Label { text: "Rust  •  Qt Quick"; color: window.accent; font.pixelSize: 10; }
+                        }
+                    }
+                }
+            }
+
+            // Main workspace
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 20
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    ColumnLayout {
+                        spacing: 4
+                        Label {
+                            text: "GOOD DAY"
+                            color: window.textMuted
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: 2
+                        }
+                        Label {
+                            text: window.activePage === "Overview" ? "System overview" : window.activePage
+                            color: window.textPrimary
+                            font.pixelSize: 29
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Rectangle {
+                        radius: 18
+                        color: "#202031"
+                        border.color: window.border
+                        implicitWidth: 150
+                        implicitHeight: 36
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 8
+                            Rectangle {
+                                width: 7; height: 7; radius: 4
+                                color: systemMonitor.live ? window.green : window.peach
+                            }
+                            Label {
+                                text: systemMonitor.live ? "LIVE SYSTEM" : "NOT LIVE"
+                                color: window.textMuted
+                                font.pixelSize: 10
+                                font.bold: true
+                                font.letterSpacing: 1
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    radius: 16
+                    color: "#211d30"
+                    border.color: "#403451"
+                    implicitHeight: 82
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 22
+                        spacing: 18
+                        Rectangle {
+                            width: 48; height: 48; radius: 14
+                            color: "#352a4b"
+                            Label { anchors.centerIn: parent; text: "✦"; color: window.accent; font.pixelSize: 23 }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 5
+                            Label { text: "Your machine, at a glance."; color: window.textPrimary; font.pixelSize: 16; font.bold: true }
+                            Label {
+                                text: systemMonitor.hostname === "—" ? "Waiting for the system collector…" : systemMonitor.hostname + "  ·  " + systemMonitor.platform
+                                color: window.textMuted
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                        Button {
+                            text: "Refresh"
+                            flat: true
+                            onClicked: {
+                                systemMonitor.stop()
+                                systemMonitor.start()
+                            }
+                            contentItem: Label { text: parent.text; color: window.accent; font.pixelSize: 12; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            background: Rectangle { radius: 9; color: "#352a4b"; border.color: "#51406d" }
+                        }
+                    }
+                }
+
+                Label {
+                    visible: window.activePage === "Overview"
+                    text: "LIVE METRICS"
+                    color: window.textMuted
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.letterSpacing: 1.6
+                }
+
+                GridLayout {
+                    visible: window.activePage === "Overview"
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 16
+                    rowSpacing: 16
+
+                    // CPU card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 130
+                        radius: 14
+                        color: window.surfaceRaised
+                        border.color: window.border
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 19
+                            spacing: 10
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "CPU LOAD"; color: window.textMuted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.2 }
+                                Item { Layout.fillWidth: true }
+                                Label { text: "◉"; color: window.blue; font.pixelSize: 16 }
+                            }
+                            Label { text: systemMonitor.cpuUsage; color: window.textPrimary; font.pixelSize: 31; font.bold: true }
+                            Rectangle {
+                                Layout.fillWidth: true; height: 7; radius: 4; color: "#313244"
+                                Rectangle {
+                                    width: parent.width * Math.max(0, Math.min(1, systemMonitor.cpuPercent / 100))
+                                    height: parent.height; radius: 4; color: window.blue
+                                }
+                            }
+                            Label { text: systemMonitor.cpuCount + " logical processors"; color: window.textMuted; font.pixelSize: 10 }
+                        }
+                    }
+
+                    // Memory card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 174
+                        radius: 14
+                        color: window.surfaceRaised
+                        border.color: window.border
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 19
+                            spacing: 10
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: "MEMORY"; color: window.textMuted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.2 }
+                                Item { Layout.fillWidth: true }
+                                Label { text: "▥"; color: window.accent; font.pixelSize: 16 }
+                            }
+                            Label { text: systemMonitor.memoryUsage; color: window.textPrimary; font.pixelSize: 25; font.bold: true }
+                            Rectangle {
+                                Layout.fillWidth: true; height: 7; radius: 4; color: "#313244"
+                                Rectangle {
+                                    width: parent.width * systemMonitor.memoryPercent / 100
+                                    height: parent.height; radius: 4; color: window.accent
+                                }
+                            }
+                            Label { text: "Swap: " + systemMonitor.swapUsage; color: window.textMuted; font.pixelSize: 10 }
+                        }
+                    }
+
+                    // Processes card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 100
+                        radius: 14
+                        color: window.surfaceRaised
+                        border.color: window.border
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 19
+                            spacing: 15
+                            Rectangle {
+                                width: 42; height: 42; radius: 12; color: "#24352e"
+                                Label { anchors.centerIn: parent; text: "≋"; color: window.green; font.pixelSize: 22 }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+                                Label { text: "RUNNING PROCESSES"; color: window.textMuted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
+                                Label { text: systemMonitor.processCount; color: window.textPrimary; font.pixelSize: 26; font.bold: true }
+                            }
+                        }
+                    }
+
+                    // Platform card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 142
+                        radius: 14
+                        color: window.surfaceRaised
+                        border.color: window.border
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 19
+                            spacing: 15
+                            Rectangle {
+                                width: 42; height: 42; radius: 12; color: "#3a3028"
+                                Label { anchors.centerIn: parent; text: "⌘"; color: window.peach; font.pixelSize: 20 }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+                                Label { text: "OPERATING SYSTEM"; color: window.textMuted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
+                                Label {
+                                    text: systemMonitor.platform
+                                    color: window.textPrimary
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                GridLayout {
+                    visible: window.activePage === "Overview"
+                    Layout.fillWidth: true
+                    columns: 3
+                    columnSpacing: 12
+                    Repeater {
+                        model: [
+                            { title: "UPTIME", value: systemMonitor.uptime, tint: window.green },
+                            { title: "COLLECTION LATENCY", value: systemMonitor.collectionDurationMs < 0 ? "—" : systemMonitor.collectionDurationMs.toFixed(1) + " ms", tint: window.blue },
+                            { title: "MOUNTED VOLUMES", value: String(systemMonitor.disks.length), tint: window.peach },
+                            { title: "NETWORK INTERFACES", value: String(systemMonitor.networks.length), tint: window.blue }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 72
+                            radius: 12
+                            color: window.surfaceRaised
+                            border.color: window.border
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                Label { text: modelData.title; color: window.textMuted; font.pixelSize: 9; font.bold: true }
+                                Label { text: modelData.value; color: modelData.tint; font.pixelSize: 17; font.bold: true }
+                            }
+                        }
+                    }
+                }
+                ColumnLayout {
+                    visible: window.activePage === "Performance"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+                    Label {
+                        text: "Last 60 samples · 1 second interval"
+                        color: window.textMuted
+                    }
+                    Repeater {
+                        model: [
+                            { title: "CPU", tint: window.blue, samples: systemMonitor.cpuHistory, value: systemMonitor.cpuPercent },
+                            { title: "Memory", tint: window.accent, samples: systemMonitor.memoryHistory, value: systemMonitor.memoryPercent }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 14
+                            color: window.surfaceRaised
+                            border.color: window.border
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 16
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: modelData.title; color: window.textPrimary; font.bold: true }
+                                    Item { Layout.fillWidth: true }
+                                    Label { text: modelData.samples.length ? modelData.value.toFixed(1) + "%" : "—"; color: modelData.tint }
+                                }
+                                Canvas {
+                                    id: plot
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    property var samples: modelData.samples
+                                    property color tint: modelData.tint
+                                    onSamplesChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onHeightChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        ctx.strokeStyle = "#313244"
+                                        ctx.lineWidth = 1
+                                        for (let j = 0; j <= 4; ++j) {
+                                            const y = 4 + (height - 8) * j / 4
+                                            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke()
+                                        }
+                                        if (!samples || samples.length < 2) return
+                                        ctx.strokeStyle = tint
+                                        ctx.lineWidth = 2
+                                        ctx.beginPath()
+                                        for (let i = 0; i < samples.length; ++i) {
+                                            const x = width * (60 - samples.length + i) / 59
+                                            const y = 4 + (height - 8) * (1 - samples[i] / 100)
+                                            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+                                        }
+                                        ctx.stroke()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    visible: window.activePage === "Processes"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    TextField {
+                        id: processSearch
+                        Layout.fillWidth: true
+                        placeholderText: "Search name or PID"
+                        color: window.textPrimary
+                        background: Rectangle { radius: 8; color: window.surfaceRaised; border.color: window.border }
+                    }
+                    Label { text: "Top 100 processes by memory · read-only"; color: window.textMuted }
+                    ListView {
+                        id: processList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 4
+                        model: systemMonitor.processes.filter(p => (p.name + " " + p.pid).toLowerCase().includes(processSearch.text.toLowerCase()))
+                        ScrollBar.vertical: ScrollBar {}
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: processList.width
+                            height: 44
+                            radius: 6
+                            color: window.surfaceRaised
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                Label { text: String(modelData.pid); color: window.textMuted; Layout.preferredWidth: 65 }
+                                Label { text: modelData.name; color: window.textPrimary; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Label { text: modelData.cpu_percent.toFixed(1) + "%"; color: window.blue; Layout.preferredWidth: 80 }
+                                Label { text: (modelData.memory_bytes / 1048576).toFixed(1) + " MiB"; color: window.accent; Layout.preferredWidth: 100 }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: ["Hardware", "Storage", "Network", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 14
+                    color: window.surfaceRaised
+                    border.color: window.border
+
+                    ListView {
+                        id: inventory
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        clip: true
+                        spacing: 10
+                        model: window.activePage === "Hardware" ? [
+                            { title: "Processor", detail: systemMonitor.cpuBrand },
+                            { title: "Logical processors", detail: String(systemMonitor.cpuCount) },
+                            { title: "Swap", detail: systemMonitor.swapUsage },
+                            { title: "Kernel", detail: systemMonitor.kernel },
+                            { title: "Operating system", detail: systemMonitor.platform },
+                            { title: "Uptime", detail: systemMonitor.uptime }
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%"})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ScrollBar.vertical: ScrollBar {}
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: inventory.width
+                            height: 82
+                            radius: 10
+                            color: window.surface
+                            border.color: window.border
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                Label {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    color: window.textPrimary
+                                    font.bold: true
+                                    text: modelData.title || modelData.mount_point || modelData.name || "Unknown"
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    color: window.textMuted
+                                    text: ["Hardware", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage) ? modelData.detail :
+                                          window.activePage === "Storage" ?
+                                          (modelData.filesystem || "Unknown") + " · " +
+                                          (modelData.available_bytes / 1073741824).toFixed(1) + " GiB free / " +
+                                          (modelData.total_bytes / 1073741824).toFixed(1) + " GiB" :
+                                          "RX " + (modelData.rx_bytes_per_second / 1024).toFixed(1) +
+                                          " KiB/s · TX " + (modelData.tx_bytes_per_second / 1024).toFixed(1) + " KiB/s"
+                                }
+                                Rectangle {
+                                    visible: window.activePage === "Storage"
+                                    Layout.fillWidth: true
+                                    height: 5
+                                    radius: 3
+                                    color: window.border
+                                    Rectangle {
+                                        height: parent.height
+                                        radius: 3
+                                        color: window.accent
+                                        width: parent.width * (modelData.total_bytes > 0 ?
+                                            Math.max(0, Math.min(1, 1 - modelData.available_bytes / modelData.total_bytes)) : 0)
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: inventory.count === 0
+                            text: "No data reported by the collector"
+                            color: window.textMuted
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "MIZZY MANAGER  /  EVOLUTION 2.0"; color: "#6c7086"; font.pixelSize: 9; font.letterSpacing: 1.1 }
+                    Item { Layout.fillWidth: true }
+                    Label { text: "CATPPUCCIN MOCHA  •  BUILD 0.9"; color: "#6c7086"; font.pixelSize: 9; font.letterSpacing: 0.7 }
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: systemMonitor.start()
+}

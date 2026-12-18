@@ -1,0 +1,83 @@
+#include "SystemMonitor.h"
+#include <QtTest/QtTest>
+
+class SystemMonitorTest : public QObject
+{
+    Q_OBJECT
+private slots:
+    void validSnapshot()
+    {
+        SystemMonitor monitor;
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QCOMPARE(monitor.cpuPercent(), 25.0);
+        QCOMPARE(monitor.memoryPercent(), 50.0);
+        QCOMPARE(monitor.processCount(), QStringLiteral("3"));
+    }
+
+    void rejectsInvalidSnapshots()
+    {
+        SystemMonitor monitor;
+        QSignalSpy spy(&monitor, &SystemMonitor::metricsChanged);
+        const QList<QByteArray> invalid = {
+            "not JSON",
+            R"({"schema_version":2})",
+            R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"process_count":3})",
+            R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":"50","process_count":3})",
+            R"({"schema_version":1,"cpu_usage_percent":101,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})",
+            R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":101,"process_count":3})",
+            QByteArray(1024 * 1024 + 1, 'x')
+        };
+        for (const auto &line : invalid) {
+            monitor.consumeLine(line);
+            QVERIFY(monitor.status().contains(QStringLiteral("protocol error")));
+        }
+        QCOMPARE(spy.count(), 0);
+    }
+
+    void fragmentedAndOversizedFrames()
+    {
+        SystemMonitor monitor;
+        QSignalSpy spy(&monitor, &SystemMonitor::metricsChanged);
+        const QByteArray valid = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})";
+        monitor.consumeBytes(valid.left(20));
+        QCOMPARE(spy.count(), 0);
+        monitor.consumeBytes(valid.mid(20) + "\n");
+        QCOMPARE(spy.count(), 1);
+        monitor.consumeBytes(QByteArray(1024 * 1024 + 1, 'x'));
+        QVERIFY(monitor.m_buffer.isEmpty());
+        monitor.consumeBytes(valid + "\n");
+        QCOMPARE(spy.count(), 1);
+        monitor.consumeBytes(valid + "\n" + valid + "\n");
+        QCOMPARE(spy.count(), 3);
+    }
+
+    void optionalTelemetryAndFreshness()
+    {
+        SystemMonitor monitor;
+        QVERIFY(!monitor.live());
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3,"collection_duration_ms":12.5,"capabilities":[{"module":"gpu","support":"partial"}]})");
+        QVERIFY(monitor.live());
+        QCOMPARE(monitor.collectionDurationMs(), 12.5);
+        QCOMPARE(monitor.capabilities().size(), qsizetype(1));
+        monitor.consumeLine("invalid");
+        QVERIFY(!monitor.live());
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QVERIFY(monitor.live());
+        QCOMPARE(monitor.collectionDurationMs(), -1.0);
+        QVERIFY(monitor.capabilities().isEmpty());
+        monitor.stop();
+        QVERIFY(!monitor.live());
+    }
+
+    void historyIsBounded()
+    {
+        SystemMonitor monitor;
+        for (int i = 0; i < 75; ++i)
+            monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QCOMPARE(monitor.cpuHistory().size(), qsizetype(60));
+        QCOMPARE(monitor.memoryHistory().size(), qsizetype(60));
+    }
+};
+
+QTEST_GUILESS_MAIN(SystemMonitorTest)
+#include "SystemMonitorTest.moc"
