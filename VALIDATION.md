@@ -284,3 +284,7 @@ Added persisted choice of Lavender, Blue, Green or Peach accent for accent-bound
 ## Settings identity and window size
 
 Set stable application organization for Qt settings. Added optional persistence of normal window size, clamped to available screen dimensions and minimum window size, with reset defaults. No window position or maximized geometry persisted. Existing settings from pre-organization builds may not migrate. CI and runtime validation pending.
+
+## Expanded UI smoke test
+
+Existing --smoke-test now traverses all 18 named pages at 100 ms intervals after collector connects, verifies activePage property writes, and retains 15-second deadline. This exercises navigation bindings but does not assert rendered pixels or absence of all QML warnings. CI #29 and #30 completed successfully; newer runs pending. New revision not yet validated.

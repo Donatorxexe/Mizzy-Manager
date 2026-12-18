@@ -4,6 +4,8 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QTimer>
+#include <QStringList>
+#include <QVariant>
 
 int main(int argc, char *argv[])
 {
@@ -21,10 +23,24 @@ int main(int argc, char *argv[])
         return 1;
 
     if (app.arguments().contains(QStringLiteral("--smoke-test"))) {
+        const QStringList pages = {"Overview", "Performance", "Hardware", "Storage",
+                                   "Disk activity", "Network", "Processes", "Sensors",
+                                   "Live metrics", "CPU cores", "GPU", "Cooling", "USB",
+                                   "Displays", "Gaming", "Wireless", "Diagnostics", "Settings"};
+        auto *root = engine.rootObjects().first();
+        qsizetype nextPage = 0;
         QTimer poll;
         QObject::connect(&poll, &QTimer::timeout, &app, [&] {
-            if (monitor.live())
+            if (!monitor.live())
+                return;
+            if (nextPage == pages.size()) {
                 app.exit(0);
+                return;
+            }
+            const auto page = pages.at(nextPage++);
+            if (!root->setProperty("activePage", QVariant(page)) ||
+                root->property("activePage").toString() != page)
+                app.exit(3);
         });
         poll.start(100);
         QTimer::singleShot(15000, &app, [&app] { app.exit(2); });
