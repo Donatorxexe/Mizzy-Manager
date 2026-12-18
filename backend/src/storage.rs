@@ -178,7 +178,9 @@ impl Collector {
             .collect();
         for (name, counters) in &mut current {
             counters.diskseq = std::fs::read_to_string(
-                std::path::Path::new("/sys/block").join(name).join("diskseq"),
+                std::path::Path::new("/sys/block")
+                    .join(name)
+                    .join("diskseq"),
             )
             .ok()
             .and_then(|value| value.trim().parse().ok());

@@ -83,3 +83,7 @@ Added searchable navigation, consistent overview card heights, two-column summar
 ## Interface navigation and inventory usability
 
 Grouped navigation with searchable categories, per-page inventory filtering, matching-results empty state, visible process count, disk transport label and explicit throughput color legend. No new privileges or backend commands. CI and physical visual validation pending.
+
+## CI #21–23
+
+All three runs failed on the same rustfmt diskseq path wrapping before compilation. CI #20 completed all four jobs successfully. Applied exact formatting correction; subsequent UI changes remain unvalidated until new CI completes.
