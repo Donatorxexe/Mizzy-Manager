@@ -4,6 +4,7 @@
 #include <QProcess>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QTimer>
 
 class SystemMonitor final : public QObject
@@ -23,6 +24,10 @@ class SystemMonitor final : public QObject
     Q_PROPERTY(QVariantList memoryHistory READ memoryHistory NOTIFY metricsChanged)
     Q_PROPERTY(double cpuPercent READ cpuPercent NOTIFY metricsChanged)
     Q_PROPERTY(double memoryPercent READ memoryPercent NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantMap platformDetails READ platformDetails NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantList blockDevices READ blockDevices NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantList cpuFrequency READ cpuFrequency NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantList hardwareMetrics READ hardwareMetrics NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList disks READ disks NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList networks READ networks NOTIFY metricsChanged)
     Q_PROPERTY(QString cpuBrand READ cpuBrand NOTIFY metricsChanged)
@@ -59,6 +64,10 @@ public:
     double cpuPercent() const { return m_cpuPercent; }
     double memoryPercent() const { return m_memoryPercent; }
 
+    QVariantMap platformDetails() const { return m_platformDetails; }
+    QVariantList blockDevices() const { return m_blockDevices; }
+    QVariantList cpuFrequency() const { return m_cpuFrequency; }
+    QVariantList hardwareMetrics() const { return m_hardwareMetrics; }
     QVariantList disks() const { return m_disks; }
     QVariantList networks() const { return m_networks; }
     QString cpuBrand() const { return m_cpuBrand; }
@@ -101,6 +110,8 @@ private:
     double m_cpuPercent = 0, m_memoryPercent = 0;
     QTimer m_watchdog;
     QVariantList m_disks, m_networks;
+    QVariantMap m_platformDetails;
+    QVariantList m_blockDevices, m_cpuFrequency, m_hardwareMetrics;
     QString m_cpuBrand = QStringLiteral("—"), m_kernel = QStringLiteral("—"), m_uptime = QStringLiteral("—");
     QString m_swapUsage = QStringLiteral("—");
     int m_cpuCount = 0;

@@ -70,6 +70,10 @@ void SystemMonitor::start(const QString &backendPath)
     m_memoryHistory.clear();
     m_collectionDurationMs = -1;
     m_capabilities.clear();
+    m_platformDetails.clear();
+    m_blockDevices.clear();
+    m_cpuFrequency.clear();
+    m_hardwareMetrics.clear();
     emit metricsChanged();
     m_process.setProgram(executable);
     m_process.setArguments({QStringLiteral("--watch"),
@@ -174,6 +178,10 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     const double duration = data.value(QStringLiteral("collection_duration_ms")).toDouble(-1);
     m_collectionDurationMs = qIsFinite(duration) && duration >= 0 ? duration : -1;
     m_capabilities = data.value(QStringLiteral("capabilities")).toArray().toVariantList();
+    m_platformDetails = data.value(QStringLiteral("platform")).toObject().toVariantMap();
+    m_blockDevices = data.value(QStringLiteral("block_devices")).toArray().toVariantList();
+    m_cpuFrequency = data.value(QStringLiteral("cpu_frequency_mhz")).toArray().toVariantList();
+    m_hardwareMetrics = data.value(QStringLiteral("hardware_metrics")).toArray().toVariantList();
     m_disks = data.value(QStringLiteral("disks")).toArray().toVariantList();
     m_networks = data.value(QStringLiteral("networks")).toArray().toVariantList();
     m_cpuBrand = data.value(QStringLiteral("cpu_brand")).toString(QStringLiteral("Unknown"));

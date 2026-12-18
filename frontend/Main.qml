@@ -23,6 +23,11 @@ ApplicationWindow {
     property color blue: "#89b4fa"
     property color peach: "#fab387"
 
+    function rateText(value) {
+        return typeof value === "number" && isFinite(value) && value >= 0
+            ? (value / 1048576).toFixed(2) + " MiB/s" : "Unavailable"
+    }
+
     Component.onDestruction: systemMonitor.stop()
 
     Rectangle {
@@ -89,6 +94,7 @@ ApplicationWindow {
                             { name: "Performance", glyph: "⌁" },
                             { name: "Hardware", glyph: "▦" },
                             { name: "Storage", glyph: "▤" },
+                            { name: "Disk activity", glyph: "⌁" },
                             { name: "Network", glyph: "⌘" },
                             { name: "Processes", glyph: "≋" },
                             { name: "Sensors", glyph: "◉" },
@@ -493,14 +499,24 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: processList.width
-                            height: 44
+                            height: 62
                             radius: 6
                             color: window.surfaceRaised
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 8
                                 Label { text: String(modelData.pid); color: window.textMuted; Layout.preferredWidth: 65 }
-                                Label { text: modelData.name; color: window.textPrimary; Layout.fillWidth: true; elide: Text.ElideRight }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: modelData.name; color: window.textPrimary; Layout.fillWidth: true; elide: Text.ElideRight }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        color: window.textMuted
+                                        font.pixelSize: 10
+                                        text: typeof modelData.runtime_seconds === "number" ? "Runtime " + modelData.runtime_seconds + "s · Parent " + (modelData.parent_pid || "—") : "Details unavailable"
+                                    }
+                                }
                                 Label { text: modelData.cpu_percent.toFixed(1) + "%"; color: window.blue; Layout.preferredWidth: 80 }
                                 Label { text: (modelData.memory_bytes / 1048576).toFixed(1) + " MiB"; color: window.accent; Layout.preferredWidth: 100 }
                             }
@@ -509,7 +525,7 @@ ApplicationWindow {
                 }
 
                 Rectangle {
-                    visible: ["Hardware", "Storage", "Network", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
+                    visible: ["Hardware", "Storage", "Disk activity", "Network", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 14
@@ -528,8 +544,13 @@ ApplicationWindow {
                             { title: "Swap", detail: systemMonitor.swapUsage },
                             { title: "Kernel", detail: systemMonitor.kernel },
                             { title: "Operating system", detail: systemMonitor.platform },
-                            { title: "Uptime", detail: systemMonitor.uptime }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%"})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                            { title: "Uptime", detail: systemMonitor.uptime },
+                            { title: "Architecture", detail: systemMonitor.platformDetails.architecture || "Unavailable" },
+                            { title: "Motherboard", detail: [systemMonitor.platformDetails.motherboard_vendor, systemMonitor.platformDetails.motherboard_model].filter(Boolean).join(" ") || "Unavailable" },
+                            { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
+                            { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
+                            { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name, detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
@@ -552,7 +573,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     color: window.textMuted
-                                    text: ["Hardware", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage) ? modelData.detail :
+                                    text: ["Hardware", "Disk activity", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage) ? modelData.detail :
                                           window.activePage === "Storage" ?
                                           (modelData.filesystem || "Unknown") + " · " +
                                           (modelData.available_bytes / 1073741824).toFixed(1) + " GiB free / " +
@@ -561,7 +582,7 @@ ApplicationWindow {
                                           " KiB/s · TX " + (modelData.tx_bytes_per_second / 1024).toFixed(1) + " KiB/s"
                                 }
                                 Rectangle {
-                                    visible: window.activePage === "Storage"
+                                    visible: window.activePage === "Storage" || window.activePage === "Disk activity"
                                     Layout.fillWidth: true
                                     height: 5
                                     radius: 3
@@ -570,7 +591,7 @@ ApplicationWindow {
                                         height: parent.height
                                         radius: 3
                                         color: window.accent
-                                        width: parent.width * (modelData.total_bytes > 0 ?
+                                        width: parent.width * (window.activePage === "Disk activity" ? (typeof modelData.busy === "number" ? Math.max(0, Math.min(1, modelData.busy / 100)) : 0) : modelData.total_bytes > 0 ?
                                             Math.max(0, Math.min(1, 1 - modelData.available_bytes / modelData.total_bytes)) : 0)
                                     }
                                 }
