@@ -698,6 +698,30 @@ ApplicationWindow {
                         }
                     }
                 }
+                Rectangle {
+                    visible: window.activePage === "Gaming"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 100
+                    radius: 12
+                    color: window.surfaceRaised
+                    border.color: window.border
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        Label { text: "GPU TELEMETRY"; color: window.textMuted; font.pixelSize: 10; font.bold: true }
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            color: window.textPrimary
+                            text: {
+                                if (!systemMonitor.live) return "Collector unavailable"
+                                const readings = systemMonitor.hardwareMetrics.filter(m => m.source === "gpu" && m.unit === "%")
+                                return readings.length ? readings.map(m => m.label + ": " + Number(m.value).toFixed(1) + "%").join(" · ") : "No GPU percentage metrics reported"
+                            }
+                        }
+                        Button { text: "Open GPU details"; onClicked: window.activePage = "GPU" }
+                    }
+                }
                 Label {
                     visible: window.activePage === "Gaming"
                     Layout.fillWidth: true
