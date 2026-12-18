@@ -127,3 +127,7 @@ Set stable application organization for Qt settings. Added optional persistence 
 ## Expanded UI smoke test
 
 Existing --smoke-test now traverses all 18 named pages at 100 ms intervals after collector connects, verifies activePage property writes, and retains 15-second deadline. This exercises navigation bindings but does not assert rendered pixels or absence of all QML warnings. CI #29 and #30 completed successfully; newer runs pending. New revision not yet validated.
+
+## Strict QML smoke validation
+
+Capture QQmlEngine warnings before module load and throughout 18-page smoke traversal; exit 4 if warnings observed. Normal application behavior unchanged. CI #30–32 successful; #33–34 pending at inspection. New strict test may expose existing runtime binding warnings; inspect logs before further features.

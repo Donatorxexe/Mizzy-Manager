@@ -3,6 +3,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlError>
 #include <QTimer>
 #include <QStringList>
 #include <QVariant>
@@ -14,15 +15,22 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationDomain("mizzy-manager");
     QGuiApplication::setApplicationName("Mizzy Manager Evolution 2.0");
 
+    const bool smokeTest = app.arguments().contains(QStringLiteral("--smoke-test"));
+    bool qmlWarnings = false;
     SystemMonitor monitor;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("systemMonitor", &monitor);
+    QObject::connect(&engine, &QQmlApplicationEngine::warnings, &app,
+                     [&](const QList<QQmlError> &warnings) {
+        if (!warnings.isEmpty())
+            qmlWarnings = true;
+    });
     engine.loadFromModule("MizzyManager", "Main");
 
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    if (app.arguments().contains(QStringLiteral("--smoke-test"))) {
+    if (smokeTest) {
         const QStringList pages = {"Overview", "Performance", "Hardware", "Storage",
                                    "Disk activity", "Network", "Processes", "Sensors",
                                    "Live metrics", "CPU cores", "GPU", "Cooling", "USB",
@@ -34,7 +42,7 @@ int main(int argc, char *argv[])
             if (!monitor.live())
                 return;
             if (nextPage == pages.size()) {
-                app.exit(0);
+                app.exit(qmlWarnings ? 4 : 0);
                 return;
             }
             const auto page = pages.at(nextPage++);
