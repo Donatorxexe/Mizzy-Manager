@@ -1,6 +1,6 @@
 pub mod devices;
-pub mod telemetry;
 pub mod platform;
+pub mod telemetry;
 
 use serde::Serialize;
 use std::thread;
@@ -118,6 +118,7 @@ pub struct SystemCollector {
     last_inventory_sample: Instant,
     identity: telemetry::Identity,
     last_slow_sample: Instant,
+    platform: platform::PlatformSnapshot,
 }
 
 impl SystemCollector {
@@ -151,6 +152,7 @@ impl SystemCollector {
             last_inventory_sample: Instant::now(),
             identity: telemetry::Identity::collect(),
             last_slow_sample: Instant::now(),
+            platform: platform::collect(),
         }
     }
 
@@ -170,6 +172,7 @@ impl SystemCollector {
 
         if self.last_inventory_sample.elapsed() >= INVENTORY_INTERVAL {
             self.inventory = DeviceInventory::collect();
+            self.platform = platform::collect();
             self.last_inventory_sample = Instant::now();
         }
 
@@ -277,7 +280,7 @@ impl SystemCollector {
                 .iter()
                 .map(|cpu| cpu.frequency())
                 .collect(),
-            platform: platform::collect(),
+            platform: self.platform.clone(),
             cpu_usage_percent: telemetry::nonnegative(self.system.global_cpu_usage()).min(100.0),
             memory_total_bytes: self.system.total_memory(),
             memory_used_bytes: self.system.used_memory().min(self.system.total_memory()),

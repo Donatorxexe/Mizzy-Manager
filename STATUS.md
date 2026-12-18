@@ -15,3 +15,7 @@ CI #1 green on all four jobs. CI #4 Linux 13 tests passed; Clippy failed on test
 ## Sol comparison branch
 
 Independent branch experiment/sol-backend from 7c51e9b. Added CPU frequency, process parent/runtime/cumulative disk I/O, platform architecture, motherboard/firmware and optional power/battery data on Linux and Windows. Reduced unnecessary hwmon reads, distinguished hwmon instances and bounded numeric percentage metrics. Additive schema 1. Tests authored; CI and physical validation pending. Windows live GPU and cooling remain unsupported. No merge to develop/main.
+
+## CI #6 follow-up
+
+CI #5 on develop passed all jobs. CI #6 on experiment/sol-backend failed formatting on both OSes solely on module ordering; tests and Qt did not run. Corrected order and cached platform inventory on existing five-second refresh cadence instead of reading registry/sysfs each snapshot. CI pending. Active development branch is experiment/sol-backend; user elected to continue Sol development independently. Main and develop unchanged.
