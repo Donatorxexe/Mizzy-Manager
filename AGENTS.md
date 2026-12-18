@@ -1,3 +1,11 @@
 # Project rules
 
 Clean reconstruction, not original Evolution source. Keep Rust backend and Qt UI separate, typed versioned IPC, least privilege, no arbitrary shell from UI. Validate inputs. Run Rust formatting/tests/Clippy and Qt build/tests on Linux and Windows. Record exact revisions and verified results. Preserve original repository and legacy artifacts.
+
+## Agent handoff and development workflow
+
+At the beginning of every new session read AGENTS.md, STATUS.md, ROADMAP.md, MIGRATION.md, VALIDATION.md and the latest checkpoint in checkpoints/. Verify the actual develop and main heads and CI jobs before changing code. Do not rely on conversation memory alone.
+
+Work in the seven coherent megablocks in ROADMAP.md. Group related changes, tests and documentation; avoid requiring the user to request continuation after every small edit. Respect tool limits and do not claim background work or completed tests. Work on develop or a dedicated feature branch; do not merge to main without explicit authorization. Before ending a work round update STATUS.md and VALIDATION.md and add a checkpoint for significant changes, including exact tested revision, results, blockers and next action. Distinguish implemented, tested, planned and unknown. Never store credentials or personal memory in this repo.
+
+User preference: use GPT-6.2 Instant when selected; do not deliberately switch reasoning mode. Model selection is controlled by the product/user, not repository files.
