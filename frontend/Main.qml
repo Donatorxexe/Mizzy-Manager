@@ -13,6 +13,7 @@ ApplicationWindow {
     color: "#11111b"
 
     property string activePage: "Overview"
+    property string navigationFilter: ""
     property color textPrimary: "#cdd6f4"
     property color textMuted: "#9399b2"
     property color surface: "#181825"
@@ -81,6 +82,14 @@ ApplicationWindow {
                         leftPadding: 10
                     }
 
+                    TextField {
+                        Layout.fillWidth: true
+                        placeholderText: "Find a page…"
+                        color: window.textPrimary
+                        onTextChanged: window.navigationFilter = text.toLowerCase()
+                        background: Rectangle { radius: 8; color: window.surfaceRaised; border.color: window.border }
+                    }
+
                     ScrollView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -111,7 +120,8 @@ ApplicationWindow {
                         delegate: Button {
                             required property var modelData
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 44
+                            visible: modelData.name.toLowerCase().includes(window.navigationFilter)
+                            Layout.preferredHeight: 40
                             flat: true
                             onClicked: window.activePage = modelData.name
                             background: Rectangle {
@@ -176,7 +186,7 @@ ApplicationWindow {
                     ColumnLayout {
                         spacing: 4
                         Label {
-                            text: "GOOD DAY"
+                            text: "EVOLUTION / WORKSPACE"
                             color: window.textMuted
                             font.pixelSize: 10
                             font.bold: true
@@ -219,6 +229,7 @@ ApplicationWindow {
                     radius: 16
                     color: "#211d30"
                     border.color: "#403451"
+                    visible: window.activePage === "Overview"
                     implicitHeight: 82
                     RowLayout {
                         anchors.fill: parent
@@ -287,7 +298,7 @@ ApplicationWindow {
                                 Item { Layout.fillWidth: true }
                                 Label { text: "◉"; color: window.blue; font.pixelSize: 16 }
                             }
-                            Label { text: systemMonitor.cpuUsage; color: window.textPrimary; font.pixelSize: 31; font.bold: true }
+                            Label { text: systemMonitor.live ? systemMonitor.cpuUsage : "—"; color: window.textPrimary; font.pixelSize: 31; font.bold: true }
                             Rectangle {
                                 Layout.fillWidth: true; height: 7; radius: 4; color: "#313244"
                                 Rectangle {
@@ -302,7 +313,7 @@ ApplicationWindow {
                     // Memory card
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 174
+                        Layout.preferredHeight: 130
                         radius: 14
                         color: window.surfaceRaised
                         border.color: window.border
@@ -316,7 +327,7 @@ ApplicationWindow {
                                 Item { Layout.fillWidth: true }
                                 Label { text: "▥"; color: window.accent; font.pixelSize: 16 }
                             }
-                            Label { text: systemMonitor.memoryUsage; color: window.textPrimary; font.pixelSize: 25; font.bold: true }
+                            Label { text: systemMonitor.live ? systemMonitor.memoryUsage : "—"; color: window.textPrimary; font.pixelSize: 25; font.bold: true }
                             Rectangle {
                                 Layout.fillWidth: true; height: 7; radius: 4; color: "#313244"
                                 Rectangle {
@@ -347,7 +358,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 spacing: 5
                                 Label { text: "RUNNING PROCESSES"; color: window.textMuted; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
-                                Label { text: systemMonitor.processCount; color: window.textPrimary; font.pixelSize: 26; font.bold: true }
+                                Label { text: systemMonitor.live ? systemMonitor.processCount : "—"; color: window.textPrimary; font.pixelSize: 26; font.bold: true }
                             }
                         }
                     }
@@ -355,7 +366,7 @@ ApplicationWindow {
                     // Platform card
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 142
+                        Layout.preferredHeight: 100
                         radius: 14
                         color: window.surfaceRaised
                         border.color: window.border
@@ -387,7 +398,7 @@ ApplicationWindow {
                 GridLayout {
                     visible: window.activePage === "Overview"
                     Layout.fillWidth: true
-                    columns: 3
+                    columns: 2
                     columnSpacing: 12
                     Repeater {
                         model: [
