@@ -1,6 +1,6 @@
 # Current status — 2026-12-18
 
-Repository: Donatorxexe/Mizzy-Manager (private). Development branch: develop. Main migration baseline: 54395fcc2a954204d3288f32bd014fdaea0a8af686f74571c4646993996b780b.
+Repository: Donatorxexe/Mizzy-Manager. Development branch: develop. Main migration baseline: 54395fcc2a954204d3288f32bd014fdaea0a8af686f74571c4646993996b780b.
 
 Latest implementation before this documentation commit: 2f79f324f1f023cbe7ecf0fd3f19730a1fada11e97d69c745978ea4f2aaa28b7.
 
@@ -31,3 +31,7 @@ CI #7 confirmed green all four jobs; #8 in progress at inspection. Qt exposes op
 ## Extended telemetry validation
 
 CI #8 Rust Linux/Windows and Qt Linux passed; Qt Windows pending at inspection. CI #9 Rust Linux/Windows passed; Qt pending. Added Qt regression coverage for optional platform, CPU frequency, disk and hardware metrics including clearing on legacy frames. Added platform and block device capability reporting and a Live metrics page. New revision not yet validated. No physical tests or Windows disk rates. Main/develop untouched.
+
+## Development consolidation — 2026-12-18
+
+User explicitly authorized integrating the Sol experiment into develop. Verified develop at 7c51e9b32959c9b1c7c01fb79744dabb53bf39402b428fe03f1f3942a294a105 and experiment at 1326e1381f6ec49d1f99e73dda6247ed105a92f3bec4778c8e1ccbe2b8693a54; comparison ahead 5, behind 0. CI #7 and #8 completed successfully. CI #9 Rust both platforms and Qt Ubuntu passed, Qt Windows pending; #10 Rust Ubuntu passed, remaining jobs pending at inspection. Consolidation preserves all five commits by ancestry; main remains unchanged. Active branch: develop. Historical experiment branch retained. Next: verify CI for consolidated revision, fix any failures, then continue megablocks on develop. No physical validation.

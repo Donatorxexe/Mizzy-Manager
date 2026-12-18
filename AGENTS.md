@@ -10,4 +10,4 @@ Work in the seven coherent megablocks in ROADMAP.md. Group related changes, test
 
 User preference: use GPT-6.2 Instant when selected; do not deliberately switch reasoning mode. Model selection is controlled by the product/user, not repository files.
 
-Current active development branch: experiment/sol-backend. Check STATUS.md for changes to this decision. Preserve develop and main until integration is explicitly authorized.
+Current active development branch: develop. The Sol comparison experiment is concluded; preserve experiment/sol-backend as a historical checkpoint. Do not merge to main without explicit authorization.
