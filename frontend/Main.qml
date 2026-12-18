@@ -644,7 +644,7 @@ ApplicationWindow {
                         Layout.fillHeight: true
                         clip: true
                         spacing: 4
-                        model: systemMonitor.processes.filter(p => (p.name + " " + p.pid).toLowerCase().includes(processSearch.text.toLowerCase())).sort((a,b) => {
+                        model: window.activePage !== "Processes" ? [] : systemMonitor.processes.filter(p => (p.name + " " + p.pid).toLowerCase().includes(processSearch.text.toLowerCase())).sort((a,b) => {
                             if (processSort.currentIndex === 1) return b.cpu_percent - a.cpu_percent || a.pid - b.pid
                             if (processSort.currentIndex === 2) return ((b.read_bytes_delta || 0) + (b.written_bytes_delta || 0)) - ((a.read_bytes_delta || 0) + (a.written_bytes_delta || 0)) || a.pid - b.pid
                             if (processSort.currentIndex === 3) return a.pid - b.pid
@@ -842,7 +842,7 @@ ApplicationWindow {
                         anchors.margins: 16
                         clip: true
                         spacing: 10
-                        property var sourceRows: window.activePage === "Hardware" ? [
+                        property var sourceRows: !inventoryPanel.visible ? [] : window.activePage === "Hardware" ? [
                             { title: "Processor", detail: systemMonitor.cpuBrand },
                             { title: "Logical processors", detail: String(systemMonitor.cpuCount) },
                             { title: "Swap", detail: systemMonitor.swapUsage },

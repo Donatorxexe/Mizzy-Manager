@@ -296,3 +296,7 @@ Capture QQmlEngine warnings before module load and throughout 18-page smoke trav
 ## CPU core visualization and network rate formatting
 
 Added per-logical-CPU utilization bars, clamped to 0–100, and reused validated rate formatter for network throughput (MiB/s, unavailable for invalid or missing values). CI #33 Linux Qt and both Rust jobs passed; Windows Qt and newer runs pending. New revision not validated.
+
+## Hidden-page model optimization
+
+Skip process filtering/sorting outside Processes and inventory model construction when inventory panel is hidden. Models repopulate from current snapshot when navigated to. No change to collection cadence or backend resource use. CI #33 successful, #34–36 pending. Performance benefit not benchmarked; new revision pending validation.
