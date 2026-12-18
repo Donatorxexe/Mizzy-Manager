@@ -1,0 +1,158 @@
+# Prototype validation log
+
+Do not mark a platform as supported until a native build and runtime test have been completed on that platform.
+
+| Check | Linux | Windows |
+|---|---|---|
+| Rust stable toolchain | CI #39 passed | CI #39 passed |
+| Backend compile | CI #39 passed | CI #39 passed |
+| Backend JSON output | CI #39 serialization test passed | CI #39 serialization test passed |
+| Qt 6 Quick / QuickControls2 | Pending | Pending |
+| Frontend compile | CI #39 passed | New CI job pending |
+| UI runtime | Pending | Pending |
+| CPU/memory correctness | Pending | Pending |
+| Idle resource benchmark | Pending | Pending |
+
+## Benchmark method
+
+Record, for each OS and build mode:
+- Application/backend idle RAM after warm-up.
+- Peak RAM during a defined monitoring workload.
+- Average CPU usage over a fixed idle interval.
+- CPU usage during refresh workload.
+- Cold and warm startup time.
+- Sampling interval and enabled collectors.
+- OS version, CPU, RAM, Qt version, Rust version and build flags.
+
+Compare equivalent features and sampling rates. Do not compare unlike workloads or infer that Rust is automatically more efficient than Go.
+
+## 2026-12-18 audit
+
+CI #39 validated commit `5110e97b9d08b994180e7888675658b3f8f92bf21bba57097a325f362e9c6c8b`. Later changes require fresh CI. Added Windows Qt 6.8.3/MSVC build job in `eaa1865b5127`; tightened missing/invalid memory metric rejection in `d99a7cbb0dbc`. Neither change has been independently runtime-tested. No physical platform validation claimed. Windows device adapters remain empty for GPU, USB, displays, cooling, wireless and diagnostics. Inventory refresh cadence and missing Cargo.lock need review. Add parser regression tests next.
+
+## CI #45 — Qt regression evidence
+
+Run 50279691351, commit `b99801529e51ee28adba6983348ed969398834e1028749e1a263ce95d6742e34`: Rust Linux and Windows formatting, tests, Clippy and release builds passed. Qt Ubuntu configuration, build and CTest passed. Qt Windows configuration failed before compilation; tests skipped. Runner correction in `37e67b48cf68` awaits CI #48. Inventory optimization CI #46/#47 pending at time of recording. No native physical runtime tests performed.
+
+## Framing hardening block
+
+CI #46 passed Rust Linux/Windows and Qt Linux; Windows Qt configuration failed before the runner correction. Added bounded incremental JSON framing, discard-until-newline recovery, history reset on restart and failed-start watchdog handling. Added fragmented/oversized frame regression coverage. New block requires CI validation; no native runtime tests performed.
+
+## CI #48 Windows configuration
+
+Job 155083380849 detected MSVC 19.44 and installed Qt successfully, then qmlimportscanner reported no such file or directory for the frontend path containing A vingança. Stage a copy at frontend-windows in CI only; Unicode path handling is a suspected cause, not proven. Repository paths unchanged. New CI pending.
+
+## CLI integration block
+
+Added executable-level integration tests for one-shot JSON, required array fields, invalid arguments and help. Existing cargo test --all-targets runs these on both CI platforms. Watch-mode lifecycle and physical UI/backend integration remain untested. CI #49 Rust both platforms and Qt Ubuntu passed; Windows pending at inspection. New tests not executed locally.
+
+## Bounded watch integration
+
+Added optional --samples N with --watch, allowing finite capture and automated NDJSON integration tests without terminating a child process externally. Existing unlimited watch remains default. Tests cover three snapshots and invalid sample options. CI pending; no local execution.
+
+## Windows inventory phase 1
+
+Added Windows desktop-session primary display dimensions and monitor count via GetSystemMetrics (not physical panel resolution or per-monitor enumeration), OS/kernel version via sysinfo, and .exe PATH detection. No subprocesses or elevated permissions introduced. GPU, USB, cooling and wireless Windows adapters remain unavailable. CI and physical validation pending.
+
+## CI #51 and #53 follow-up
+
+CI #51 completed successfully across all four jobs. CI #53 Ubuntu Rust job 155086255711 passed all seven tests but failed Clippy needless_bool in executable_exists. Split platform-specific implementations without suppressing lint. Other #53 jobs pending at inspection; correction requires CI. No local execution.
+
+## Windows inventory phase 2
+
+Read-only Windows registry inventory for registered PCI display adapters and USB entries via Windows-only winreg dependency. Results explicitly label presence as unverified: registry records can include disconnected devices. No GPU utilisation/VRAM data, no live USB presence claims. Results capped at 128 per category. GPU inventory currently follows existing GPU polling cadence; performance not measured. CI #53 Windows Rust passed before this change. New dependency and code require CI validation; no local or physical tests.
+
+## Windows inventory phase 3
+
+CI #52 completed successfully (all four jobs). Windows registered GPU inventory now shares five-second inventory cache; Linux live GPU cadence unchanged. Windows wireless category adds registered Bluetooth bus entries only, not Wi-Fi or radio state; presence remains unverified. CI pending, no physical measurements.
+
+## Backend telemetry and sampling block
+
+Static OS identity cached for collector lifetime; disks and temperatures refreshed every three seconds, network and CPU remain live. Deterministic process ordering, finite nonnegative CPU values and bounded memory/disk counters. Additive schema-1 fields collection_duration_ms and capabilities describe collection latency and implementation coverage (not hardware presence). Bluetooth inventory includes BTHENUM. Python benchmark captures finite NDJSON and reports median/max collection latency, wall time and payload size; excludes startup and serialization from collection_duration_ms. No benchmark or local tests executed. CI pending. GPU/VRAM Windows live metrics, Wi-Fi and cooling remain incomplete.
+
+## Frontend telemetry integration
+
+CI #54 green; #55 failed rustfmt on registry let-else (both Rust jobs), both Qt jobs passed. Fixed exact formatting diff. Frontend exposes live state, optional collection latency and capability list, handles absent telemetry for older schema-1 backends, rejects invalid swap ranges, and marks stopped state. Added Qt regression test and dashboard/diagnostic bindings. New CI pending; no local runtime or visual validation.
+
+## Integrated distribution block
+
+CI frontend jobs now depend on successful backend builds, download matching OS artifacts, assemble Linux tar.gz and Windows ZIP, deploy Qt Windows runtime with windeployqt and execute five-snapshot smoke benchmarks. Linux bundle uses system Qt, not AppImage. Windows unsigned, no installer. Packaging and benchmark results pending CI; no local runtime validation. Tools changes now trigger CI.
+
+## Integrated runtime and integrity gates
+
+Added UI --smoke-test mode (valid live snapshot within 15 seconds), software/offscreen execution on both CI platforms, Linux QML runtime packages, and SHA-256 manifest generator/verifier. Packaging gated on smoke success. CI #55/#56 both failed the same formatting diff already corrected in later revision. New gates not yet executed locally or in CI at submission.
+
+## CI evidence update
+
+CI #58 (50281516056): Rust Windows 155088726518, Rust Ubuntu 155088726546 and Qt Ubuntu 155088726664 passed; Qt Windows pending. CI #59 (50281628921): Rust Windows 155089117652 and Rust Ubuntu 155089118182 passed; integrated frontend packaging pending. CI #60 (50281776704) in progress. No physical validation. Do not treat package configuration as published artifacts.
+
+## CI #58 verified checkpoint
+
+All four jobs passed at 5b022194383c8bf26db9e6656d01c3c76240ae2131a85059727fefd680b69b3f: Rust Ubuntu 155088726546, Rust Windows 155088726518, Qt Ubuntu 155088726664, Qt Windows 155088726255. CI #59 packaging pending; CI #60 Rust Ubuntu passed, Windows pending. This is a build/test checkpoint, not a physical runtime certification.
+
+## Distribution evidence
+
+CI #59 all four jobs passed at 32d96cb06d3537796d2b4107b695f0d06cba33d69052283f516a6f15aeb0c986. CI #60 Rust both platforms and Qt Ubuntu passed; Windows frontend pending at observation. Artifact inventory:
+```json
+[
+  {
+    "id": 50281628921,
+    "artifacts": [
+      {
+        "id": 17220206586,
+        "name": "mizzy-manager-linux-bundle",
+        "size": 352434,
+        "expired": false
+      },
+      {
+        "id": 17220191442,
+        "name": "mizzy-manager-backend-Linux",
+        "size": 289223,
+        "expired": false
+      },
+      {
+        "id": 17219956549,
+        "name": "mizzy-manager-windows-bundle",
+        "size": 34189804,
+        "expired": false
+      },
+      {
+        "id": 17218917864,
+        "name": "mizzy-manager-backend-Windows",
+        "size": 163361,
+        "expired": false
+      }
+    ]
+  },
+  {
+    "id": 50281776704,
+    "artifacts": [
+      {
+        "id": 17220616231,
+        "name": "mizzy-manager-backend-Linux",
+        "size": 289223,
+        "expired": false
+      },
+      {
+        "id": 17219748892,
+        "name": "mizzy-manager-backend-Windows",
+        "size": 163362,
+        "expired": false
+      },
+      {
+        "id": 17219537327,
+        "name": "mizzy-manager-windows-bundle",
+        "size": 34231489,
+        "expired": false
+      },
+      {
+        "id": 17219423092,
+        "name": "mizzy-manager-linux-bundle",
+        "size": 353604,
+        "expired": false
+      }
+    ]
+  }
+]
+```
+No physical tests performed. User explicitly chose to retain all project code and history in Mizzy-Memory; no repository migration.

@@ -1,0 +1,175 @@
+name: Mizzy Manager cross-platform CI
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "README.md"
+      - "tools/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "README.md"
+      - "tools/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_ARCHIVE: https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}
+
+jobs:
+  backend:
+    name: Rust backend (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # This repository uses Git SHA-256 object IDs. actions/checkout's Git
+      # client currently negotiates SHA-1 and cannot fetch it, so download the
+      # immutable GitHub source archive instead of cloning.
+      - name: Download source archive
+        shell: bash
+        run: |
+          mkdir -p "source"
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${SOURCE_ARCHIVE}" | tar -xz --strip-components=1 -C "source"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            source/backend -> target
+      - name: Check formatting
+        working-directory: "source/backend"
+        run: cargo fmt --all -- --check
+      - name: Run tests
+        working-directory: "source/backend"
+        run: cargo test --all-targets
+      - name: Run Clippy
+        working-directory: "source/backend"
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Build release
+        working-directory: "source/backend"
+        run: cargo build --release
+      - name: Upload backend executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: mizzy-manager-backend-${{ runner.os }}
+          path: |
+            source/backend/target/release/mizzy-manager-backend
+            source/backend/target/release/mizzy-manager-backend.exe
+
+  frontend-linux:
+    needs: backend
+    name: Qt Quick frontend (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        shell: bash
+        run: |
+          mkdir -p "source"
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${SOURCE_ARCHIVE}" | tar -xz --strip-components=1 -C "source"
+      - name: Install Qt build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-tools-dev-tools qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick-templates
+      - name: Configure frontend
+        working-directory: "source/frontend"
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build frontend
+        working-directory: "source/frontend"
+        run: cmake --build build --parallel 2
+      - name: Run frontend tests
+        working-directory: "source/frontend"
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Download Linux backend
+        uses: actions/download-artifact@v4
+        with:
+          name: mizzy-manager-backend-Linux
+          path: bundle-linux
+      - name: Assemble and benchmark Linux bundle
+        shell: bash
+        run: |
+          cp "source/frontend/build/mizzy-manager-ui" bundle-linux/
+          chmod +x bundle-linux/mizzy-manager-backend bundle-linux/mizzy-manager-ui
+          python3 "source/tools/benchmark_backend.py" bundle-linux/mizzy-manager-backend --samples 5 --interval-ms 250 > bundle-linux/benchmark.json
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software bundle-linux/mizzy-manager-ui --smoke-test
+          python3 "source/tools/bundle_manifest.py" bundle-linux
+          tar -czf mizzy-manager-linux.tar.gz -C bundle-linux .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mizzy-manager-linux-bundle
+          path: mizzy-manager-linux.tar.gz
+          if-no-files-found: error
+
+  frontend-windows:
+    needs: backend
+    name: Qt Quick frontend (Windows)
+    runs-on: windows-2022
+    steps:
+      - name: Download source archive
+        shell: bash
+        run: |
+          mkdir -p "source"
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${SOURCE_ARCHIVE}" | tar -xz --strip-components=1 -C "source"
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+      - name: Stage frontend in ASCII-only path
+        shell: pwsh
+        run: |
+          Copy-Item -LiteralPath "source/frontend" -Destination "frontend-windows" -Recurse
+      - name: Configure frontend
+        working-directory: frontend-windows
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build frontend
+        working-directory: frontend-windows
+        run: cmake --build build --config Release --parallel 2
+      - name: Run frontend tests
+        working-directory: frontend-windows
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Download Windows backend
+        uses: actions/download-artifact@v4
+        with:
+          name: mizzy-manager-backend-Windows
+          path: bundle-windows
+      - name: Assemble Windows bundle
+        shell: pwsh
+        run: |
+          Copy-Item frontend-windows/build/Release/mizzy-manager-ui.exe bundle-windows/
+          windeployqt --release --qmldir frontend-windows bundle-windows/mizzy-manager-ui.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python "source/tools/benchmark_backend.py" bundle-windows/mizzy-manager-backend.exe --samples 5 --interval-ms 250 > bundle-windows/benchmark.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_QUICK_BACKEND = "software"
+          $process = Start-Process -FilePath "bundle-windows/mizzy-manager-ui.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+          python "source/tools/bundle_manifest.py" bundle-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path bundle-windows/* -DestinationPath mizzy-manager-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mizzy-manager-windows-bundle
+          path: mizzy-manager-windows.zip
+          if-no-files-found: error
