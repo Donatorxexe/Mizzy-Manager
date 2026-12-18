@@ -24,6 +24,7 @@ ApplicationWindow {
         property bool showCharts: true
         property bool compactSidebar: false
         property string accentChoice: "Lavender"
+        property int samplingInterval: 1000
         property bool rememberWindowSize: true
         property int savedWidth: 1240
         property int savedHeight: 800
@@ -796,6 +797,15 @@ ApplicationWindow {
                         checked: preferences.rememberWindowSize
                         onToggled: preferences.rememberWindowSize = checked
                     }
+                    Label { text: "Sampling interval"; color: window.textPrimary }
+                    ComboBox {
+                        model: ["500 ms", "1 second", "2 seconds", "3 seconds"]
+                        currentIndex: Math.max(0, [500, 1000, 2000, 3000].indexOf(preferences.samplingInterval))
+                        onActivated: {
+                            preferences.samplingInterval = [500, 1000, 2000, 3000][currentIndex]
+                            systemMonitor.setSamplingInterval(preferences.samplingInterval)
+                        }
+                    }
                     Label { text: "Accent color"; color: window.textPrimary }
                     ComboBox {
                         model: ["Lavender", "Blue", "Green", "Peach"]
@@ -808,6 +818,8 @@ ApplicationWindow {
                             preferences.showCharts = true
                             preferences.compactSidebar = false
                             preferences.accentChoice = "Lavender"
+                            preferences.samplingInterval = 1000
+                            systemMonitor.setSamplingInterval(1000)
                             preferences.rememberWindowSize = true
                             preferences.savedWidth = 1240
                             preferences.savedHeight = 800
@@ -1016,6 +1028,7 @@ ApplicationWindow {
             width = Math.max(minimumWidth, Math.min(preferences.savedWidth, Screen.desktopAvailableWidth))
             height = Math.max(minimumHeight, Math.min(preferences.savedHeight, Screen.desktopAvailableHeight))
         }
+        systemMonitor.setSamplingInterval(preferences.samplingInterval)
         systemMonitor.start()
     }
 }

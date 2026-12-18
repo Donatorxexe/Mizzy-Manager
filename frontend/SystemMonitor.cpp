@@ -80,11 +80,23 @@ void SystemMonitor::start(const QString &backendPath)
     m_process.setProgram(executable);
     m_process.setArguments({QStringLiteral("--watch"),
                             QStringLiteral("--interval-ms"),
-                            QStringLiteral("1000")});
+                            QString::number(m_samplingInterval)});
     m_process.setProcessChannelMode(QProcess::SeparateChannels);
     setStatus(QStringLiteral("Starting backend…"));
     m_process.start();
-    m_watchdog.start(5000);
+    m_watchdog.start(qMax(5000, m_samplingInterval * 3));
+}
+
+void SystemMonitor::setSamplingInterval(int milliseconds)
+{
+    const int interval = qBound(500, milliseconds, 3000);
+    if (m_samplingInterval == interval)
+        return;
+    m_samplingInterval = interval;
+    if (m_process.state() != QProcess::NotRunning) {
+        stop();
+        start();
+    }
 }
 
 void SystemMonitor::stop()
