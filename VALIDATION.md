@@ -168,3 +168,7 @@ Linux DRM reports kernel driver, GTT capacity/usage and memory utilisation when 
 ## Structured hardware metrics
 
 Add optional-compatible hardware_metrics array to schema 1 with source, label, numeric value and explicit unit. Existing display strings retained. Derived from validated existing readings without duplicate hardware scans. This transitional adapter parses formatted readings and therefore retains their rounding; not a raw precision API. Added unit test. CI pending.
+
+## Independent repository CI
+
+CI #1 (50283229680) passed all four Rust/Qt Linux/Windows jobs. CI #4 (50283639513) passed Windows Rust and all 13 Linux tests (9 unit, 4 CLI), but Linux Clippy rejected items_after_test_module in devices.rs. Qt jobs skipped. Move test module to end of Linux module without suppressing lint. New CI pending.

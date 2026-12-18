@@ -125,6 +125,28 @@ mod linux {
         Some((channel.to_owned(), detail))
     }
 
+    pub fn cooling() -> Vec<DeviceReading> {
+        let mut result = Vec::new();
+        if let Ok(entries) = fs::read_dir("/sys/class/hwmon") {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let chip = read(path.join("name")).unwrap_or_default();
+                if let Ok(files) = fs::read_dir(&path) {
+                    for file in files.flatten() {
+                        let name = file.file_name().to_string_lossy().into_owned();
+                        if let Some((label, detail)) = sensor_reading(&name, read(file.path())) {
+                            result.push(DeviceReading {
+                                title: format!("{chip} · {label}"),
+                                detail,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        result
+    }
+
     #[cfg(test)]
     mod tests {
         use super::{sensor_reading, valid_gpu_value};
@@ -165,28 +187,6 @@ mod linux {
             }
             assert!(sensor_reading("temp1_input", None).is_none());
         }
-    }
-
-    pub fn cooling() -> Vec<DeviceReading> {
-        let mut result = Vec::new();
-        if let Ok(entries) = fs::read_dir("/sys/class/hwmon") {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                let chip = read(path.join("name")).unwrap_or_default();
-                if let Ok(files) = fs::read_dir(&path) {
-                    for file in files.flatten() {
-                        let name = file.file_name().to_string_lossy().into_owned();
-                        if let Some((label, detail)) = sensor_reading(&name, read(file.path())) {
-                            result.push(DeviceReading {
-                                title: format!("{chip} · {label}"),
-                                detail,
-                            });
-                        }
-                    }
-                }
-            }
-        }
-        result
     }
 }
 
