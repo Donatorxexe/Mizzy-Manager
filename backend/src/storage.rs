@@ -7,6 +7,7 @@ pub struct BlockDevice {
     pub rotational: Option<bool>,
     pub device_kind: Option<&'static str>,
     pub removable: Option<bool>,
+    pub transport: Option<&'static str>,
     pub capacity_bytes: Option<u64>,
     pub logical_sector_bytes: Option<u64>,
     pub physical_sector_bytes: Option<u64>,
@@ -43,6 +44,7 @@ struct Counters {
     read_ops: u64,
     write_ops: u64,
     in_flight: u64,
+    diskseq: Option<u64>,
 }
 
 #[cfg(target_os = "linux")]
@@ -52,6 +54,7 @@ struct DeviceInfo {
     rotational: Option<bool>,
     device_kind: Option<&'static str>,
     removable: Option<bool>,
+    transport: Option<&'static str>,
     capacity_bytes: Option<u64>,
     logical_sector_bytes: Option<u64>,
     physical_sector_bytes: Option<u64>,
@@ -78,6 +81,26 @@ fn flag(value: &str) -> Option<bool> {
 }
 
 #[cfg(target_os = "linux")]
+fn transport(path: &std::path::Path) -> Option<&'static str> {
+    let parts: Vec<_> = path.iter().filter_map(|part| part.to_str()).collect();
+    if parts.iter().any(|part| {
+        part.strip_prefix("usb")
+            .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
+    }) {
+        Some("USB")
+    } else if parts.contains(&"nvme") {
+        Some("NVMe")
+    } else if parts.iter().any(|part| {
+        part.strip_prefix("ata")
+            .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
+    }) {
+        Some("ATA")
+    } else {
+        None
+    }
+}
+
+#[cfg(target_os = "linux")]
 fn device_info(name: &str) -> DeviceInfo {
     let root = std::path::Path::new("/sys/block").join(name);
     let read = |path: &str| {
@@ -87,11 +110,13 @@ fn device_info(name: &str) -> DeviceInfo {
             .filter(|value| !value.is_empty())
     };
     let rotational = read("queue/rotational").as_deref().and_then(flag);
+    let transport = root.canonicalize().ok().and_then(|path| transport(&path));
     DeviceInfo {
         model: read("device/model"),
         rotational,
         device_kind: device_kind(name, rotational),
         removable: read("removable").as_deref().and_then(flag),
+        transport,
         logical_sector_bytes: read("queue/logical_block_size").and_then(|s| s.parse().ok()),
         physical_sector_bytes: read("queue/physical_block_size").and_then(|s| s.parse().ok()),
         capacity_bytes: read("size")
@@ -113,6 +138,7 @@ fn parse(line: &str) -> Option<(String, Counters)> {
             read_ops: fields.get(3)?.parse().ok()?,
             write_ops: fields.get(7)?.parse().ok()?,
             in_flight: fields.get(11)?.parse().ok()?,
+            diskseq: None,
         },
     ))
 }
@@ -141,7 +167,7 @@ impl Collector {
         let elapsed = self
             .sampled
             .map(|time| now.duration_since(time).as_secs_f64());
-        let current: std::collections::BTreeMap<_, _> = raw
+        let mut current: std::collections::BTreeMap<_, _> = raw
             .lines()
             .filter_map(parse)
             .filter(|(name, _)| {
@@ -150,11 +176,23 @@ impl Collector {
                     && !name.starts_with("ram")
             })
             .collect();
+        for (name, counters) in &mut current {
+            counters.diskseq = std::fs::read_to_string(
+                std::path::Path::new("/sys/block").join(name).join("diskseq"),
+            )
+            .ok()
+            .and_then(|value| value.trim().parse().ok());
+        }
+        let replaced = current.iter().any(|(name, counters)| {
+            self.previous
+                .get(name)
+                .is_some_and(|prior| prior.diskseq != counters.diskseq)
+        });
         let inventory_expired = match self.inventory_sampled {
             Some(time) => time.elapsed() >= std::time::Duration::from_secs(5),
             None => true,
         };
-        if inventory_expired || current.keys().ne(self.inventory.keys()) {
+        if inventory_expired || replaced || current.keys().ne(self.inventory.keys()) {
             self.inventory = current
                 .keys()
                 .map(|name| (name.clone(), device_info(name)))
@@ -164,13 +202,18 @@ impl Collector {
         let result = current
             .iter()
             .map(|(name, counters)| {
-                let prior = self.previous.get(name).zip(elapsed);
+                let prior = self
+                    .previous
+                    .get(name)
+                    .filter(|prior| prior.diskseq == counters.diskseq)
+                    .zip(elapsed);
                 BlockDevice {
                     name: name.clone(),
                     model: self.inventory.get(name).and_then(|info| info.model.clone()),
                     rotational: self.inventory.get(name).and_then(|info| info.rotational),
                     device_kind: self.inventory.get(name).and_then(|info| info.device_kind),
                     removable: self.inventory.get(name).and_then(|info| info.removable),
+                    transport: self.inventory.get(name).and_then(|info| info.transport),
                     capacity_bytes: self
                         .inventory
                         .get(name)

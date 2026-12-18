@@ -176,6 +176,7 @@ impl Collector {
                 rotational: None,
                 device_kind: None,
                 removable: None,
+                transport: None,
                 capacity_bytes: None,
                 logical_sector_bytes: None,
                 physical_sector_bytes: None,
