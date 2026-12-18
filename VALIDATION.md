@@ -292,3 +292,7 @@ Existing --smoke-test now traverses all 18 named pages at 100 ms intervals after
 ## Strict QML smoke validation
 
 Capture QQmlEngine warnings before module load and throughout 18-page smoke traversal; exit 4 if warnings observed. Normal application behavior unchanged. CI #30–32 successful; #33–34 pending at inspection. New strict test may expose existing runtime binding warnings; inspect logs before further features.
+
+## CPU core visualization and network rate formatting
+
+Added per-logical-CPU utilization bars, clamped to 0–100, and reused validated rate formatter for network throughput (MiB/s, unavailable for invalid or missing values). CI #33 Linux Qt and both Rust jobs passed; Windows Qt and newer runs pending. New revision not validated.
