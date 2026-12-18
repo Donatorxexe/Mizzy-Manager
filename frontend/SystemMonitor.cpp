@@ -72,6 +72,7 @@ void SystemMonitor::start(const QString &backendPath)
     m_capabilities.clear();
     m_platformDetails.clear();
     m_blockDevices.clear();
+    m_diskHistory.clear();
     m_cpuFrequency.clear();
     m_hardwareMetrics.clear();
     emit metricsChanged();
@@ -180,6 +181,23 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     m_capabilities = data.value(QStringLiteral("capabilities")).toArray().toVariantList();
     m_platformDetails = data.value(QStringLiteral("platform")).toObject().toVariantMap();
     m_blockDevices = data.value(QStringLiteral("block_devices")).toArray().toVariantList();
+    QVariantMap nextHistory;
+    for (const auto &device : m_blockDevices) {
+        const auto disk = device.toMap();
+        const auto name = disk.value(QStringLiteral("name")).toString();
+        if (name.isEmpty() || nextHistory.contains(name))
+            continue;
+        auto samples = m_diskHistory.value(name).toList();
+        const auto busy = disk.value(QStringLiteral("busy_percent"));
+        bool ok = false;
+        const double value = busy.toDouble(&ok);
+        samples.append(ok && !busy.isNull() && qIsFinite(value) && value >= 0 && value <= 100
+                           ? QVariant(value) : QVariant());
+        while (samples.size() > 60)
+            samples.removeFirst();
+        nextHistory.insert(name, samples);
+    }
+    m_diskHistory = nextHistory;
     m_cpuFrequency = data.value(QStringLiteral("cpu_frequency_mhz")).toArray().toVariantList();
     m_hardwareMetrics = data.value(QStringLiteral("hardware_metrics")).toArray().toVariantList();
     m_disks = data.value(QStringLiteral("disks")).toArray().toVariantList();

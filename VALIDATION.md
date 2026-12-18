@@ -204,3 +204,7 @@ CI #9 completed all four jobs successfully. CI #10 Rust both platforms and Qt Ub
 ## CI #12 correction
 
 CI #10 completed successfully on all four jobs. CI #12 failed both Rust formatting checks at storage.rs inventory refresh condition; Qt skipped. Simplified condition using explicit match compatible with Rust 1.80. No lint suppression. New CI pending; no physical validation.
+
+## Disk activity history
+
+CI #11 and #13 completed all four jobs successfully; #12 formatting failure resolved. Added bounded per-device busy history (60 samples), gaps for unavailable values, removal of disconnected devices, reset on backend restart, QML sparkline and Qt regression test. Read/write rates remain current values, not histories. New CI pending; no physical validation or Windows disk telemetry.

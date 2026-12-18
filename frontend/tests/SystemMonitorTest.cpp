@@ -84,6 +84,19 @@ private slots:
         QVERIFY(monitor.hardwareMetrics().isEmpty());
     }
 
+    void diskHistoryIsBoundedAndCleared()
+    {
+        SystemMonitor monitor;
+        const QByteArray frame = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3,"block_devices":[{"name":"sda","busy_percent":42}]})";
+        for (int i = 0; i < 75; ++i)
+            monitor.consumeLine(frame);
+        const auto samples = monitor.diskHistory().value(QStringLiteral("sda")).toList();
+        QCOMPARE(samples.size(), qsizetype(60));
+        QCOMPARE(samples.last().toDouble(), 42.0);
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QVERIFY(monitor.diskHistory().isEmpty());
+    }
+
     void historyIsBounded()
     {
         SystemMonitor monitor;
