@@ -73,6 +73,7 @@ void SystemMonitor::start(const QString &backendPath)
     m_platformDetails.clear();
     m_blockDevices.clear();
     m_diskHistory.clear();
+    m_diskRateHistory.clear();
     m_cpuFrequency.clear();
     m_hardwareMetrics.clear();
     emit metricsChanged();
@@ -181,7 +182,7 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     m_capabilities = data.value(QStringLiteral("capabilities")).toArray().toVariantList();
     m_platformDetails = data.value(QStringLiteral("platform")).toObject().toVariantMap();
     m_blockDevices = data.value(QStringLiteral("block_devices")).toArray().toVariantList();
-    QVariantMap nextHistory;
+    QVariantMap nextHistory, nextRateHistory;
     for (const auto &device : m_blockDevices) {
         const auto disk = device.toMap();
         const auto name = disk.value(QStringLiteral("name")).toString();
@@ -196,8 +197,23 @@ void SystemMonitor::consumeLine(const QByteArray &line)
         while (samples.size() > 60)
             samples.removeFirst();
         nextHistory.insert(name, samples);
+        auto rates = m_diskRateHistory.value(name).toMap();
+        for (const auto &key : {QStringLiteral("read_bytes_per_second"),
+                                QStringLiteral("write_bytes_per_second")}) {
+            auto history = rates.value(key).toList();
+            const auto rate = disk.value(key);
+            bool valid = false;
+            const double number = rate.toDouble(&valid);
+            history.append(valid && !rate.isNull() && qIsFinite(number) && number >= 0
+                               ? QVariant(number) : QVariant());
+            while (history.size() > 60)
+                history.removeFirst();
+            rates.insert(key, history);
+        }
+        nextRateHistory.insert(name, rates);
     }
     m_diskHistory = nextHistory;
+    m_diskRateHistory = nextRateHistory;
     m_cpuFrequency = data.value(QStringLiteral("cpu_frequency_mhz")).toArray().toVariantList();
     m_hardwareMetrics = data.value(QStringLiteral("hardware_metrics")).toArray().toVariantList();
     m_disks = data.value(QStringLiteral("disks")).toArray().toVariantList();

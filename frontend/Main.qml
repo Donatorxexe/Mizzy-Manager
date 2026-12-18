@@ -551,12 +551,12 @@ ApplicationWindow {
                             { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
                             { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
                             { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, samples: systemMonitor.diskHistory[d.name] || []})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
                             width: inventory.width
-                            height: window.activePage === "Disk activity" ? 132 : 82
+                            height: window.activePage === "Disk activity" ? 204 : 82
                             radius: 10
                             color: window.surface
                             border.color: window.border
@@ -610,6 +610,52 @@ ApplicationWindow {
                                             connected = true
                                         }
                                         ctx.stroke()
+                                    }
+                                }
+                                Label {
+                                    visible: window.activePage === "Disk activity"
+                                    text: "Read / write · shared automatic scale"
+                                    color: window.blue
+                                }
+                                Canvas {
+                                    visible: window.activePage === "Disk activity"
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 40
+                                    property var rates: modelData.rates || ({})
+                                    onRatesChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onHeightChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        const read = rates.read_bytes_per_second || []
+                                        const write = rates.write_bytes_per_second || []
+                                        let peak = 1
+                                        for (const series of [read, write])
+                                            for (const value of series)
+                                                if (typeof value === "number" && isFinite(value))
+                                                    peak = Math.max(peak, value)
+                                        function draw(series, color) {
+                                            ctx.strokeStyle = color
+                                            ctx.lineWidth = 2
+                                            ctx.beginPath()
+                                            let connected = false
+                                            for (let i = 0; i < series.length; ++i) {
+                                                const value = series[i]
+                                                if (typeof value !== "number" || !isFinite(value)) {
+                                                    connected = false
+                                                    continue
+                                                }
+                                                const x = width * (60 - series.length + i) / 59
+                                                const y = 2 + (height - 4) * (1 - value / peak)
+                                                if (connected) ctx.lineTo(x, y)
+                                                else ctx.moveTo(x, y)
+                                                connected = true
+                                            }
+                                            ctx.stroke()
+                                        }
+                                        draw(read, window.blue)
+                                        draw(write, window.accent)
                                     }
                                 }
                                 Rectangle {

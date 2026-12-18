@@ -47,3 +47,7 @@ CI #10 completed successfully on all four jobs. CI #12 failed both Rust formatti
 ## Disk activity history
 
 CI #11 and #13 completed all four jobs successfully; #12 formatting failure resolved. Added bounded per-device busy history (60 samples), gaps for unavailable values, removal of disconnected devices, reset on backend restart, QML sparkline and Qt regression test. Read/write rates remain current values, not histories. New CI pending; no physical validation or Windows disk telemetry.
+
+## Disk throughput history
+
+CI #14 passed all four jobs. Added per-device read/write rate histories bounded to 60 samples, null gaps, shared-scale QML chart and regression assertions. Windows disk activity remains unsupported; new CI and physical visual validation pending.

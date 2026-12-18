@@ -25,6 +25,7 @@ class SystemMonitor final : public QObject
     Q_PROPERTY(double cpuPercent READ cpuPercent NOTIFY metricsChanged)
     Q_PROPERTY(double memoryPercent READ memoryPercent NOTIFY metricsChanged)
     Q_PROPERTY(QVariantMap platformDetails READ platformDetails NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantMap diskRateHistory READ diskRateHistory NOTIFY metricsChanged)
     Q_PROPERTY(QVariantMap diskHistory READ diskHistory NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList blockDevices READ blockDevices NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList cpuFrequency READ cpuFrequency NOTIFY metricsChanged)
@@ -66,6 +67,7 @@ public:
     double memoryPercent() const { return m_memoryPercent; }
 
     QVariantMap platformDetails() const { return m_platformDetails; }
+    QVariantMap diskRateHistory() const { return m_diskRateHistory; }
     QVariantMap diskHistory() const { return m_diskHistory; }
     QVariantList blockDevices() const { return m_blockDevices; }
     QVariantList cpuFrequency() const { return m_cpuFrequency; }
@@ -112,7 +114,7 @@ private:
     double m_cpuPercent = 0, m_memoryPercent = 0;
     QTimer m_watchdog;
     QVariantList m_disks, m_networks;
-    QVariantMap m_platformDetails, m_diskHistory;
+    QVariantMap m_platformDetails, m_diskHistory, m_diskRateHistory;
     QVariantList m_blockDevices, m_cpuFrequency, m_hardwareMetrics;
     QString m_cpuBrand = QStringLiteral("—"), m_kernel = QStringLiteral("—"), m_uptime = QStringLiteral("—");
     QString m_swapUsage = QStringLiteral("—");

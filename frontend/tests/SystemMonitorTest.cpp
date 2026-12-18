@@ -87,14 +87,19 @@ private slots:
     void diskHistoryIsBoundedAndCleared()
     {
         SystemMonitor monitor;
-        const QByteArray frame = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3,"block_devices":[{"name":"sda","busy_percent":42}]})";
+        const QByteArray frame = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3,"block_devices":[{"name":"sda","busy_percent":42,"read_bytes_per_second":1024,"write_bytes_per_second":null}]})";
         for (int i = 0; i < 75; ++i)
             monitor.consumeLine(frame);
         const auto samples = monitor.diskHistory().value(QStringLiteral("sda")).toList();
         QCOMPARE(samples.size(), qsizetype(60));
         QCOMPARE(samples.last().toDouble(), 42.0);
+        const auto rates = monitor.diskRateHistory().value(QStringLiteral("sda")).toMap();
+        QCOMPARE(rates.value(QStringLiteral("read_bytes_per_second")).toList().size(), qsizetype(60));
+        QCOMPARE(rates.value(QStringLiteral("read_bytes_per_second")).toList().last().toDouble(), 1024.0);
+        QVERIFY(rates.value(QStringLiteral("write_bytes_per_second")).toList().last().isNull());
         monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
         QVERIFY(monitor.diskHistory().isEmpty());
+        QVERIFY(monitor.diskRateHistory().isEmpty());
     }
 
     void historyIsBounded()
