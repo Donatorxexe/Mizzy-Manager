@@ -1,6 +1,9 @@
 #include "SystemMonitor.h"
 
 #include <QGuiApplication>
+#include <QQuickStyle>
+#include <QTemporaryDir>
+#include <QSettings>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlError>
@@ -17,6 +20,14 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName("Mizzy Manager Evolution 2.0");
 
     const bool smokeTest = app.arguments().contains(QStringLiteral("--smoke-test"));
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
+    QTemporaryDir smokeSettings;
+    if (smokeTest) {
+        if (!smokeSettings.isValid())
+            return 5;
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, smokeSettings.path());
+    }
     bool qmlWarnings = false;
     SystemMonitor monitor;
     QQmlApplicationEngine engine;
