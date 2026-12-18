@@ -1,0 +1,5 @@
+## Linux Qt startup compatibility (2026-12-18)
+
+[CI #46](https://github.com/Donatorxexe/Mizzy-Manager/actions/runs/50306176479) passed all four jobs at `3067ee8caa12ae7cc1aeeb14c0c8b5a23155271c0e872549d5c890896b3bb55b`. The [Linux archive](https://github.com/Donatorxexe/Mizzy-Manager/actions/runs/50306176479/artifacts/17229194803) replaces #45 for testing the CachyOS loader failure.
+
+A local probe referencing QTimer::staticMetaObject produced R_X86_64_COPY with -fPIE and GLOB_DAT with -fPIC. A synthetic shared library exposing protected data with indirect external access reproduced the reported loader error (exit 127) and the PIC probe exited 0. Linux GCC/Clang Qt targets now use -fPIC and link as PIE with text relocations forbidden. CI checked both executable headers and found no COPY relocations. Ubuntu tests and smoke passed. The newly extracted archive passed manifest verification and an unprivileged offscreen smoke test with Arch Linux Qt 6.12.1 and glibc 2.44. The old archive was not inspected directly. Next verify native CachyOS Wayland startup and live metrics with the new archive.
