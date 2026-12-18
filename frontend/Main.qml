@@ -32,6 +32,13 @@ ApplicationWindow {
             ? (value / 1048576).toFixed(2) + " MiB/s" : "Unavailable"
     }
 
+    Shortcut { sequence: "Ctrl+1"; onActivated: window.activePage = "Overview" }
+    Shortcut { sequence: "Ctrl+2"; onActivated: window.activePage = "Performance" }
+    Shortcut { sequence: "Ctrl+3"; onActivated: window.activePage = "Processes" }
+    Shortcut { sequence: "Ctrl+4"; onActivated: window.activePage = "Disk activity" }
+    Shortcut { sequence: "Ctrl+5"; onActivated: window.activePage = "Gaming" }
+    Shortcut { sequence: "Ctrl+F"; onActivated: navigationSearch.forceActiveFocus() }
+
     Component.onDestruction: systemMonitor.stop()
 
     Rectangle {
@@ -87,7 +94,8 @@ ApplicationWindow {
 
                     TextField {
                         Layout.fillWidth: true
-                        placeholderText: "Find a page…"
+                        id: navigationSearch
+                        placeholderText: "Find a page… (Ctrl+F)"
                         color: window.textPrimary
                         onTextChanged: window.navigationFilter = text.toLowerCase()
                         background: Rectangle { radius: 8; color: window.surfaceRaised; border.color: window.border }
@@ -138,6 +146,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 40
                             flat: true
+                            Accessible.name: modelData.name
                             onClicked: window.activePage = modelData.name
                             background: Rectangle {
                                 radius: 10
@@ -216,6 +225,14 @@ ApplicationWindow {
                         }
                     }
                     Item { Layout.fillWidth: true }
+                    Button {
+                        text: "Reconnect"
+                        visible: !systemMonitor.live && window.activePage !== "Overview"
+                        onClicked: {
+                            systemMonitor.stop()
+                            systemMonitor.start()
+                        }
+                    }
                     Rectangle {
                         radius: 18
                         color: "#202031"
@@ -269,7 +286,7 @@ ApplicationWindow {
                             }
                         }
                         Button {
-                            text: "Refresh"
+                            text: "Reconnect"
                             flat: true
                             onClicked: {
                                 systemMonitor.stop()

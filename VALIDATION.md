@@ -256,3 +256,7 @@ Added CPU/RAM history cards using existing bounded 60-sample histories, fixed pe
 ## Compact layout and process readability
 
 Responsive sidebar/workspace margins, compact welcome banner, tighter overview spacing, process column headers and empty state, live collector footer instead of stale build number. CI #24 both Rust jobs passed; Qt pending; #25 pending. New UI revision requires visual validation.
+
+## Keyboard navigation and reconnect
+
+Added Ctrl+1–5 shortcuts for Overview, Performance, Processes, Disk activity and Gaming, Ctrl+F for navigation search, accessible names for navigation buttons, and reconnect action on disconnected detail pages. Renamed overview Refresh to Reconnect to reflect collector restart. New revision not yet validated in CI or on physical hardware.
