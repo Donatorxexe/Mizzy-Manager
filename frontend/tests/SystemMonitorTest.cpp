@@ -5,6 +5,22 @@ class SystemMonitorTest : public QObject
 {
     Q_OBJECT
 private slots:
+    void samplingIntervalBounds()
+    {
+        SystemMonitor monitor;
+        QSignalSpy spy(&monitor, &SystemMonitor::samplingIntervalChanged);
+        QCOMPARE(monitor.samplingInterval(), 1000);
+        monitor.setSamplingInterval(1000);
+        QCOMPARE(spy.count(), 0);
+        monitor.setSamplingInterval(1);
+        QCOMPARE(monitor.samplingInterval(), 500);
+        monitor.setSamplingInterval(60000);
+        QCOMPARE(monitor.samplingInterval(), 3000);
+        QCOMPARE(spy.count(), 2);
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QCOMPARE(monitor.m_watchdog.interval(), 9000);
+    }
+
     void validSnapshot()
     {
         SystemMonitor monitor;

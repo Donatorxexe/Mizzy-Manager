@@ -502,7 +502,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     Label { text: modelData.title; color: window.textMuted; font.pixelSize: 10; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Label { text: "60 samples"; color: window.textMuted; font.pixelSize: 9 }
+                                    Label { text: "60 samples · ~" + (59 * systemMonitor.samplingInterval / 1000).toFixed(1) + " s"; color: window.textMuted; font.pixelSize: 9 }
                                 }
                                 Canvas {
                                     Layout.fillWidth: true
@@ -554,7 +554,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     spacing: 12
                     Label {
-                        text: "Last 60 samples · 1 second interval"
+                        text: "Last 60 samples · " + (systemMonitor.samplingInterval / 1000) + " s interval"
                         color: window.textMuted
                     }
                     Repeater {
@@ -735,7 +735,7 @@ ApplicationWindow {
                             color: window.textPrimary
                             text: {
                                 if (!systemMonitor.live) return "Collector unavailable"
-                                const readings = systemMonitor.hardwareMetrics.filter(m => m.source === "gpu" && m.unit === "%")
+                                const readings = systemMonitor.hardwareMetrics.filter(m => m.source === "gpu" && (m.unit === "%" || m.unit === "percent"))
                                 return readings.length ? readings.map(m => m.label + ": " + Number(m.value).toFixed(1) + "%").join(" · ") : "No GPU percentage metrics reported"
                             }
                         }

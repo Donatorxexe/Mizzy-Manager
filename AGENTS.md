@@ -13,3 +13,7 @@ User preference: use GPT-6.2 Instant when selected; do not deliberately switch r
 Current active development branch: develop. The Sol comparison experiment is concluded; preserve experiment/sol-backend as a historical checkpoint. Do not merge to main without explicit authorization.
 
 Prefer coherent multi-module changes over waiting for every pending CI; stop and diagnose confirmed failures.
+
+## Work-round granularity
+
+User explicitly requests larger, context-aware work rounds. Read relevant implementation and tests before editing, group a coherent set of related fixes and tests in one round, and record a consolidated handoff. Do not treat each small UI change as a separate user-visible milestone. Confirmed CI failures remain priority; independent correctness fixes and diagnostic improvements may be grouped without weakening tests.

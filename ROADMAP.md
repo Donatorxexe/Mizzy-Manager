@@ -13,3 +13,7 @@ Complete coherent blocks where feasible. Acceptance requires relevant tests, doc
 ## Functional backend baseline and next phase
 
 CI #20 Rust Linux/Windows and Qt Linux passed; Qt Windows pending at observation. Linux storage now uses diskseq when available to reset rates and refresh inventory on device replacement; transport is inferred only from USB/NVMe/ATA sysfs path components. Windows transport remains unknown. New CI pending. Prioritize a usable dashboard and gaming workflow over exhaustive sensor coverage; advanced GPU and Windows hardware identity remain explicit follow-up work. Do not mark the baseline validated until CI completes.
+
+## Current integration status (2026-12-18)
+
+Backend, interface, gaming, settings and performance foundations are implemented in part; distribution remains archive-based, quality gate is being strengthened. CI #34 is last fully green observed; #35–37 Windows smoke failed, #38–39 pending. Priority: diagnose Windows smoke, validate settings and sampling, then complete gaming and distribution acceptance. No megablock is declared complete.

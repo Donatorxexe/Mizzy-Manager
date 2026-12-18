@@ -93,6 +93,7 @@ void SystemMonitor::setSamplingInterval(int milliseconds)
     if (m_samplingInterval == interval)
         return;
     m_samplingInterval = interval;
+    emit samplingIntervalChanged();
     if (m_process.state() != QProcess::NotRunning) {
         stop();
         start();
@@ -254,7 +255,7 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     m_memoryHistory.append(m_memoryPercent);
     while (m_cpuHistory.size() > 60) m_cpuHistory.removeFirst();
     while (m_memoryHistory.size() > 60) m_memoryHistory.removeFirst();
-    m_watchdog.start(5000);
+    m_watchdog.start(qMax(5000, m_samplingInterval * 3));
     m_cpuUsage = QString::number(cpu, 'f', 1) + QStringLiteral("%");
     const double usedGiB = memoryUsed / (1024.0 * 1024.0 * 1024.0);
     const double totalGiB = memoryTotal / (1024.0 * 1024.0 * 1024.0);

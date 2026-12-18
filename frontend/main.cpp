@@ -7,6 +7,7 @@
 #include <QTimer>
 #include <QStringList>
 #include <QVariant>
+#include <QDebug>
 
 int main(int argc, char *argv[])
 {
@@ -22,8 +23,13 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("systemMonitor", &monitor);
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, &app,
                      [&](const QList<QQmlError> &warnings) {
-        if (!warnings.isEmpty())
+        if (!warnings.isEmpty()) {
             qmlWarnings = true;
+            if (smokeTest) {
+                for (const auto &warning : warnings)
+                    qWarning().noquote() << warning.toString();
+            }
+        }
     });
     engine.loadFromModule("MizzyManager", "Main");
 
@@ -46,6 +52,7 @@ int main(int argc, char *argv[])
                 return;
             }
             const auto page = pages.at(nextPage++);
+            qInfo().noquote() << "Smoke page:" << page;
             if (!root->setProperty("activePage", QVariant(page)) ||
                 root->property("activePage").toString() != page)
                 app.exit(3);

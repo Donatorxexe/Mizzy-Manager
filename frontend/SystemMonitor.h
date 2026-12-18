@@ -10,6 +10,7 @@
 class SystemMonitor final : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(int samplingInterval READ samplingInterval NOTIFY samplingIntervalChanged)
     Q_PROPERTY(bool live READ live NOTIFY statusChanged)
     Q_PROPERTY(double collectionDurationMs READ collectionDurationMs NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList capabilities READ capabilities NOTIFY metricsChanged)
@@ -51,6 +52,7 @@ public:
     explicit SystemMonitor(QObject *parent = nullptr);
     ~SystemMonitor() override;
 
+    int samplingInterval() const { return m_samplingInterval; }
     bool live() const { return m_status.startsWith(QStringLiteral("Connected")); }
     double collectionDurationMs() const { return m_collectionDurationMs; }
     QVariantList capabilities() const { return m_capabilities; }
@@ -94,6 +96,7 @@ public:
     Q_INVOKABLE void setSamplingInterval(int milliseconds);
 
 signals:
+    void samplingIntervalChanged();
     void statusChanged();
     void metricsChanged();
 
