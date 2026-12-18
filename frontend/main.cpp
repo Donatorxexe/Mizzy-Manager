@@ -94,6 +94,12 @@ int main(int argc, char *argv[])
                 app.exit(qmlWarnings ? 4 : 0);
                 return;
             }
+            if (nextPage > 0 && pages.at(nextPage - 1) == QStringLiteral("Gaming") &&
+                !monitor.hasGamingActivity()) {
+                qWarning() << "Missing gaming_activity array from bundled collector";
+                app.exit(9);
+                return;
+            }
             const auto page = pages.at(nextPage++);
             qInfo().noquote() << "Smoke page:" << page;
             if (!root->setProperty("activePage", QVariant(page)) ||

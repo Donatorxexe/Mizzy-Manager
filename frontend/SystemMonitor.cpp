@@ -83,6 +83,8 @@ void SystemMonitor::start(const QString &backendPath)
     m_diskRateHistory.clear();
     m_cpuFrequency.clear();
     m_hardwareMetrics.clear();
+    m_gamingActivity.clear();
+    m_hasGamingActivity = false;
     emit metricsChanged();
     m_process.setProgram(executable);
     m_process.setArguments({QStringLiteral("--watch"),
@@ -273,6 +275,22 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     m_usb = data.value(QStringLiteral("usb")).toArray().toVariantList();
     m_displays = data.value(QStringLiteral("displays")).toArray().toVariantList();
     m_cooling = data.value(QStringLiteral("cooling")).toArray().toVariantList();
+    const auto activity = data.value(QStringLiteral("gaming_activity"));
+    m_hasGamingActivity = activity.isArray();
+    m_gamingActivity.clear();
+    for (const auto &entry : activity.toArray()) {
+        const auto row = entry.toObject();
+        const auto category = row.value(QStringLiteral("category")).toString();
+        if ((category != QStringLiteral("Game") && category != QStringLiteral("Launcher") &&
+             category != QStringLiteral("Tool")) ||
+            row.value(QStringLiteral("title")).toString().trimmed().isEmpty() ||
+            row.value(QStringLiteral("instances")).toInt() < 1 ||
+            row.value(QStringLiteral("cpu_percent")).toDouble(-1) < 0 ||
+            row.value(QStringLiteral("memory_bytes")).toDouble(-1) < 0 ||
+            row.value(QStringLiteral("longest_runtime_seconds")).toDouble(-1) < 0)
+            continue;
+        m_gamingActivity.append(row.toVariantMap());
+    }
     m_gaming = data.value(QStringLiteral("gaming")).toArray().toVariantList();
     m_wireless = data.value(QStringLiteral("wireless")).toArray().toVariantList();
     m_diagnostics = data.value(QStringLiteral("diagnostics")).toArray().toVariantList();

@@ -57,6 +57,22 @@ private slots:
         QCOMPARE(monitor.m_process.state(), QProcess::NotRunning);
     }
 
+    void gamingActivityIsOptionalAndReplaced()
+    {
+        SystemMonitor monitor;
+        const QByteArray base = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3)";
+        monitor.consumeLine(base + R"(,"gaming_activity":[null,{},{"category":"Game","title":"Test","instances":1,"cpu_percent":180,"memory_bytes":100,"longest_runtime_seconds":35}]})");
+        QVERIFY(monitor.hasGamingActivity());
+        QCOMPARE(monitor.gamingActivity().size(), qsizetype(1));
+        QCOMPARE(monitor.gamingActivity().first().toMap().value("cpu_percent").toDouble(), 180.0);
+        monitor.consumeLine(base + R"(,"gaming_activity":[]})");
+        QVERIFY(monitor.hasGamingActivity());
+        QVERIFY(monitor.gamingActivity().isEmpty());
+        monitor.consumeLine(base + "}");
+        QVERIFY(!monitor.hasGamingActivity());
+        QVERIFY(monitor.gamingActivity().isEmpty());
+    }
+
     void validSnapshot()
     {
         SystemMonitor monitor;

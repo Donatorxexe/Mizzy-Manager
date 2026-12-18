@@ -1,4 +1,5 @@
 pub mod devices;
+pub mod gaming;
 pub mod platform;
 pub mod storage;
 pub mod telemetry;
@@ -71,6 +72,7 @@ pub struct SystemSnapshot {
     pub block_devices: Vec<storage::BlockDevice>,
     pub networks: Vec<NetworkSnapshot>,
     pub processes: Vec<ProcessSnapshot>,
+    pub gaming_activity: Vec<gaming::Activity>,
     pub sensors: Vec<SensorSnapshot>,
     pub core_usage: Vec<f32>,
     pub gpu: Vec<devices::DeviceReading>,
@@ -231,6 +233,7 @@ impl SystemCollector {
                 written_bytes: process.disk_usage().total_written_bytes,
             })
             .collect();
+        let gaming_activity = gaming::summarize(&processes);
         processes = select_processes(processes);
         let sensors = self
             .components
@@ -299,6 +302,7 @@ impl SystemCollector {
             block_devices: self.storage.sample(),
             networks,
             processes,
+            gaming_activity,
             sensors,
             core_usage,
             gpu,
@@ -413,6 +417,7 @@ mod tests {
         let mut collector = SystemCollector::new();
         let json = serde_json::to_string(&collector.snapshot()).unwrap();
         assert!(json.contains("\"schema_version\":1"));
+        assert!(json.contains("\"gaming_activity\":["));
         assert!(json.contains("\"memory_total_bytes\""));
     }
 }

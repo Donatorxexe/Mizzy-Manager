@@ -45,6 +45,8 @@ class SystemMonitor final : public QObject
     Q_PROPERTY(QVariantList usb READ usb NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList displays READ displays NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList cooling READ cooling NOTIFY metricsChanged)
+    Q_PROPERTY(QVariantList gamingActivity READ gamingActivity NOTIFY metricsChanged)
+    Q_PROPERTY(bool hasGamingActivity READ hasGamingActivity NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList gaming READ gaming NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList wireless READ wireless NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList diagnostics READ diagnostics NOTIFY metricsChanged)
@@ -88,6 +90,8 @@ public:
     QVariantList usb() const { return m_usb; }
     QVariantList displays() const { return m_displays; }
     QVariantList cooling() const { return m_cooling; }
+    QVariantList gamingActivity() const { return m_gamingActivity; }
+    bool hasGamingActivity() const { return m_hasGamingActivity; }
     QVariantList gaming() const { return m_gaming; }
     QVariantList wireless() const { return m_wireless; }
     QVariantList diagnostics() const { return m_diagnostics; }
@@ -130,6 +134,8 @@ private:
     int m_cpuCount = 0;
     QVariantList m_processes, m_sensors, m_coreUsage;
     QVariantList m_gpu, m_usb, m_displays, m_cooling, m_gaming;
+    bool m_hasGamingActivity = false;
+    QVariantList m_gamingActivity;
     QVariantList m_wireless, m_diagnostics;
     QProcess m_process;
     QByteArray m_buffer;

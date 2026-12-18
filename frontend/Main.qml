@@ -65,6 +65,31 @@ ApplicationWindow {
     property color blue: "#89b4fa"
     property color peach: "#fab387"
 
+    readonly property var activityRows: activePage === "Gaming" && systemMonitor.live && systemMonitor.hasGamingActivity
+        ? systemMonitor.gamingActivity.map(activityRow) : []
+
+    function activityRow(entry) {
+        const seconds = Math.floor(entry.longest_runtime_seconds)
+        const hours = Math.floor(seconds / 3600)
+        const minutes = Math.floor(seconds / 60) % 60
+        const elapsed = hours + "h " + minutes + "m " + (seconds % 60) + "s"
+        return {
+            category: entry.category,
+            name: entry.title,
+            title: entry.category + " · " + entry.title + (entry.instances > 1 ? " × " + entry.instances : ""),
+            detail: "CPU " + entry.cpu_percent.toFixed(1) + "% · RAM " +
+                    (entry.memory_bytes / 1048576).toFixed(1) + " MiB · " + elapsed
+        }
+    }
+
+    function gamingRows(scope) {
+        if (!systemMonitor.live) return []
+        if (scope >= 1 && scope <= 3)
+            return activityRows.filter(row => row.category === ["", "Game", "Launcher", "Tool"][scope])
+        const tools = systemMonitor.gaming.map(tool => ({title: "PATH · " + tool.title, detail: tool.detail}))
+        return scope === 4 ? tools : activityRows.concat(tools)
+    }
+
     function rateText(value) {
         return typeof value === "number" && isFinite(value) && value >= 0
             ? (value / 1048576).toFixed(2) + " MiB/s" : "Unavailable"
@@ -761,38 +786,37 @@ ApplicationWindow {
                         Button { text: "Open GPU details"; onClicked: window.activePage = "GPU" }
                     }
                 }
-                Rectangle {
+                RowLayout {
                     visible: window.activePage === "Gaming"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 112
-                    radius: 12
-                    color: window.surfaceRaised
-                    border.color: window.border
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        Label { text: "OBSERVED GAMING PROCESSES"; color: window.textMuted; font.pixelSize: 10; font.bold: true }
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            wrapMode: Text.Wrap
-                            color: window.textPrimary
-                            text: {
-                                if (!systemMonitor.live) return "Collector unavailable"
-                                const names = ["steam", "steam.exe", "lutris", "heroic", "heroic.exe", "gamescope", "wine", "wine64", "wineserver", "gamemoded", "beamng.drive.x64.exe", "beamng.drive.x64", "rocketleague.exe", "fifa22.exe"]
-                                const observed = systemMonitor.processes.filter(p => names.includes(String(p.name).toLowerCase()))
-                                return observed.length ? [...new Set(observed.map(p => p.name))].join(" · ") : "No known gaming processes in the sampled list"
-                            }
+                    Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        font.bold: true
+                        color: window.textPrimary
+                        elide: Text.ElideRight
+                        text: {
+                            if (!systemMonitor.live) return "Collector unavailable"
+                            if (!systemMonitor.hasGamingActivity) return "Live detection unavailable · update the backend"
+                            const games = window.activityRows.filter(row => row.category === "Game")
+                            return games.length ? games.map(row => row.name).join(" · ") : "No known game process detected"
                         }
-                        Label { text: "Name matching only · sampled process list, not exhaustive"; color: window.textMuted; font.pixelSize: 10 }
+                    }
+                    ComboBox {
+                        id: gamingScope
+                        Layout.preferredWidth: 170
+                        model: ["All", "Games", "Launchers", "Tools", "PATH inventory"]
+                        Accessible.name: "Gaming activity filter"
+                        onActivated: window.inventoryFilter = ""
                     }
                 }
                 Label {
                     visible: window.activePage === "Gaming"
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "System-wide live load · detected gaming tools below. Tool presence does not indicate an active game or FPS."
+                    text: "Cards show system load. Rows match process names · 100% CPU = one logical core · time = longest running process. PATH entries indicate availability only."
                     color: window.textMuted
+                    font.pixelSize: 11
                 }
 
                 ColumnLayout {
@@ -873,7 +897,7 @@ ApplicationWindow {
                             { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
                             { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
                             { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.transport ? " · " + d.transport : "") + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, extra: "Read IOPS " + (typeof d.read_ops_per_second === "number" ? d.read_ops_per_second.toFixed(1) : "—") + " · Write IOPS " + (typeof d.write_ops_per_second === "number" ? d.write_ops_per_second.toFixed(1) : "—") + " · In flight " + (d.in_flight ?? "—"), samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, load: v, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.transport ? " · " + d.transport : "") + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, extra: "Read IOPS " + (typeof d.read_ops_per_second === "number" ? d.read_ops_per_second.toFixed(1) : "—") + " · Write IOPS " + (typeof d.write_ops_per_second === "number" ? d.write_ops_per_second.toFixed(1) : "—") + " · In flight " + (d.in_flight ?? "—"), samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, load: v, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? window.gamingRows(gamingScope.currentIndex) : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
                         model: sourceRows.filter(row => [row.title, row.name, row.mount_point, row.detail, row.filesystem].filter(Boolean).join(" ").toLowerCase().includes(window.inventoryFilter.toLowerCase()))
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
@@ -891,6 +915,7 @@ ApplicationWindow {
                                     elide: Text.ElideRight
                                     color: window.textPrimary
                                     font.bold: true
+                                    textFormat: Text.PlainText
                                     text: modelData.title || modelData.mount_point || modelData.name || "Unknown"
                                 }
                                 Label {
@@ -1012,7 +1037,11 @@ ApplicationWindow {
                         Label {
                             anchors.centerIn: parent
                             visible: inventory.count === 0
-                            text: window.inventoryFilter.length ? "No matching results" : "No data reported by the collector"
+                            text: window.inventoryFilter.length ? "No matching results" :
+                                  window.activePage !== "Gaming" ? "No data reported by the collector" :
+                                  !systemMonitor.live ? "Collector unavailable" :
+                                  gamingScope.currentIndex === 4 ? "No PATH inventory reported" :
+                                  !systemMonitor.hasGamingActivity ? "Live detection unavailable" : "No matching processes running"
                             color: window.textMuted
                         }
                     }
