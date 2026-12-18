@@ -316,3 +316,11 @@ Expose effective sampling interval to QML, use it for history labels (59 interva
 ## Windows style compatibility and isolated smoke settings
 
 CI #39 and #40 captured actual smoke exit 4 and Qt warnings that native controls reject custom background/contentItem. Select Basic explicitly before QML engine creation for both platforms, preserving custom controls and strict warnings. Smoke uses temporary INI user settings to avoid changing real preferences. New CI pending; no claim of green or physical visual validation.
+
+## Sampling and interface lifecycle (2026-12-18)
+
+Code revision `7ac4dbe2dbf33990b5d5eb0385d532c3d49084df66fb2a6be17c3350d0405f8c` on develop, based on `a9dbf5bc77653242b44bbb7c3756013a094001e65dbfe32a1668124d2c30da26`. Main observed at `54395fcc2a954204d3288f32bd014fdaea0a8af686f74571c4646993996b780b`, unchanged by this work.
+
+Interval changes and reconnect now terminate the collector asynchronously with a 1500 ms kill fallback, coalesce requests and reuse the configured executable. Explicit shutdown cancels queued restarts and still waits for process exit. Unsupported saved intervals fall back to 1000 ms. Restoring defaults also resizes a windowed UI within available desktop bounds, subject to the existing minimum size.
+
+Verified the five frontend files by reading develop back. Node assertions passed on extracted JS helpers with mocked monitor and screen (four supported and six invalid inputs, default reset, 1366×720 work area and non-windowed sizing). This does not exercise Qt bindings or persisted settings. Added Qt process lifecycle tests and smoke coverage with seeded temporary preferences and two real sampling transitions. Qt 6 development tools, CMake and Cargo unavailable locally. GitHub returned no workflow runs or combined statuses for this code revision or the preceding Basic style fix at inspection. Linux/Windows builds, Rust checks and Qt tests remain unverified. Next: verify Actions triggers and both platforms, inspect smoke exits 6–8 for preference or restart failures, then resume gaming validation.
