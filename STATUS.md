@@ -55,3 +55,7 @@ CI #14 passed all four jobs. Added per-device read/write rate histories bounded 
 ## Storage classification
 
 CI #15 Rust jobs passed on Linux and Windows; Qt jobs were still running at publication. Added optional device_kind and removable metadata, Linux classification and tests, QML labels. Non-rotational devices are not assumed to be SATA SSDs; virtual and NVMe names are Linux naming heuristics. Removable is the kernel flag, not USB transport detection. Windows live disk telemetry and same-name replacement detection remain pending. New CI pending.
+
+## Backend megablock: process and storage coverage
+
+Expanded process selection to union of top 100 memory, CPU and sample I/O leaders (maximum 300), added sample I/O deltas and UI sorting. Added Linux disk IOPS, in-flight operations and sector size metadata; UI displays IOPS and in-flight. Tests cover process selection and diskstats fields. No Windows physical disk activity yet. CI and physical validation pending; formatting may require follow-up. Previous CI states at publication: [{"n":16,"status":"in_progress","conclusion":null},{"n":15,"status":"completed","conclusion":"success"},{"n":14,"status":"completed","conclusion":"success"}].

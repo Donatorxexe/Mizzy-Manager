@@ -36,6 +36,8 @@ pub struct ProcessSnapshot {
     pub memory_bytes: u64,
     pub parent_pid: Option<u32>,
     pub runtime_seconds: u64,
+    pub read_bytes_delta: u64,
+    pub written_bytes_delta: u64,
     pub read_bytes: u64,
     pub written_bytes: u64,
 }
@@ -223,12 +225,13 @@ impl SystemCollector {
                 memory_bytes: process.memory(),
                 parent_pid: process.parent().map(|pid| pid.as_u32()),
                 runtime_seconds: process.run_time(),
+                read_bytes_delta: process.disk_usage().read_bytes,
+                written_bytes_delta: process.disk_usage().written_bytes,
                 read_bytes: process.disk_usage().total_read_bytes,
                 written_bytes: process.disk_usage().total_written_bytes,
             })
             .collect();
-        processes.sort_unstable_by_key(|p| (std::cmp::Reverse(p.memory_bytes), p.pid));
-        processes.truncate(100);
+        processes = select_processes(processes);
         let sensors = self
             .components
             .iter()
@@ -312,6 +315,33 @@ impl SystemCollector {
     }
 }
 
+// Include CPU and I/O leaders even when their memory footprint is small.
+fn select_processes(mut processes: Vec<ProcessSnapshot>) -> Vec<ProcessSnapshot> {
+    let mut selected = std::collections::BTreeMap::new();
+    processes.sort_unstable_by_key(|p| (std::cmp::Reverse(p.memory_bytes), p.pid));
+    for process in processes.iter().take(100) {
+        selected.insert(process.pid, process.clone());
+    }
+    processes.sort_unstable_by(|a, b| {
+        b.cpu_percent.total_cmp(&a.cpu_percent).then(a.pid.cmp(&b.pid))
+    });
+    for process in processes.iter().take(100) {
+        selected.insert(process.pid, process.clone());
+    }
+    processes.sort_unstable_by_key(|p| {
+        (
+            std::cmp::Reverse(p.read_bytes_delta.saturating_add(p.written_bytes_delta)),
+            p.pid,
+        )
+    });
+    for process in processes.iter().take(100) {
+        selected.insert(process.pid, process.clone());
+    }
+    let mut result: Vec<_> = selected.into_values().collect();
+    result.sort_unstable_by_key(|p| (std::cmp::Reverse(p.memory_bytes), p.pid));
+    result
+}
+
 impl Default for SystemCollector {
     fn default() -> Self {
         Self::new()
@@ -328,7 +358,7 @@ mod tests {
         let snapshot = collector.snapshot();
         assert_eq!(snapshot.schema_version, SNAPSHOT_SCHEMA_VERSION);
         assert_eq!(snapshot.cpu_frequency_mhz.len(), snapshot.cpu_count);
-        assert!(snapshot.processes.len() <= 100);
+        assert!(snapshot.processes.len() <= 300);
         assert!(snapshot.cpu_usage_percent.is_finite());
         assert!((0.0..=100.0).contains(&snapshot.cpu_usage_percent));
         assert!(snapshot.memory_used_bytes <= snapshot.memory_total_bytes);
@@ -337,6 +367,28 @@ mod tests {
             .disks
             .iter()
             .all(|d| d.available_bytes <= d.total_bytes));
+    }
+
+    #[test]
+    fn process_selection_includes_cpu_and_io_leaders() {
+        let processes = (0..400)
+            .map(|pid| ProcessSnapshot {
+                pid,
+                name: String::new(),
+                cpu_percent: if pid == 399 { 99.0 } else { 0.0 },
+                memory_bytes: 400 - u64::from(pid),
+                parent_pid: None,
+                runtime_seconds: 0,
+                read_bytes_delta: if pid == 398 { 4096 } else { 0 },
+                written_bytes_delta: 0,
+                read_bytes: 0,
+                written_bytes: 0,
+            })
+            .collect();
+        let selected = select_processes(processes);
+        assert!(selected.len() <= 300);
+        assert!(selected.iter().any(|p| p.pid == 399));
+        assert!(selected.iter().any(|p| p.pid == 398));
     }
 
     #[test]

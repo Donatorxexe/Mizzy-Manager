@@ -8,6 +8,11 @@ pub struct BlockDevice {
     pub device_kind: Option<&'static str>,
     pub removable: Option<bool>,
     pub capacity_bytes: Option<u64>,
+    pub logical_sector_bytes: Option<u64>,
+    pub physical_sector_bytes: Option<u64>,
+    pub read_ops_per_second: Option<f64>,
+    pub write_ops_per_second: Option<f64>,
+    pub in_flight: u64,
     pub read_bytes: u64,
     pub written_bytes: u64,
     pub read_bytes_per_second: Option<f64>,
@@ -33,6 +38,9 @@ struct Counters {
     read: u64,
     written: u64,
     busy_ms: u64,
+    read_ops: u64,
+    write_ops: u64,
+    in_flight: u64,
 }
 
 #[cfg(target_os = "linux")]
@@ -43,6 +51,8 @@ struct DeviceInfo {
     device_kind: Option<&'static str>,
     removable: Option<bool>,
     capacity_bytes: Option<u64>,
+    logical_sector_bytes: Option<u64>,
+    physical_sector_bytes: Option<u64>,
 }
 
 #[cfg(target_os = "linux")]
@@ -80,6 +90,8 @@ fn device_info(name: &str) -> DeviceInfo {
         rotational,
         device_kind: device_kind(name, rotational),
         removable: read("removable").as_deref().and_then(flag),
+        logical_sector_bytes: read("queue/logical_block_size").and_then(|s| s.parse().ok()),
+        physical_sector_bytes: read("queue/physical_block_size").and_then(|s| s.parse().ok()),
         capacity_bytes: read("size")
             .and_then(|value| value.parse::<u64>().ok())
             .and_then(|sectors| sectors.checked_mul(512)),
@@ -96,6 +108,9 @@ fn parse(line: &str) -> Option<(String, Counters)> {
             read: fields.get(5)?.parse::<u64>().ok()?.checked_mul(512)?,
             written: fields.get(9)?.parse::<u64>().ok()?.checked_mul(512)?,
             busy_ms: fields.get(12)?.parse().ok()?,
+            read_ops: fields.get(3)?.parse().ok()?,
+            write_ops: fields.get(7)?.parse().ok()?,
+            in_flight: fields.get(11)?.parse().ok()?,
         },
     ))
 }
@@ -158,6 +173,11 @@ impl Collector {
                         .inventory
                         .get(name)
                         .and_then(|info| info.capacity_bytes),
+                    logical_sector_bytes: self.inventory.get(name).and_then(|info| info.logical_sector_bytes),
+                    physical_sector_bytes: self.inventory.get(name).and_then(|info| info.physical_sector_bytes),
+                    read_ops_per_second: prior.and_then(|(p, t)| rate(counters.read_ops, p.read_ops, t)),
+                    write_ops_per_second: prior.and_then(|(p, t)| rate(counters.write_ops, p.write_ops, t)),
+                    in_flight: counters.in_flight,
                     read_bytes: counters.read,
                     written_bytes: counters.written,
                     read_bytes_per_second: prior.and_then(|(p, t)| rate(counters.read, p.read, t)),
@@ -191,6 +211,9 @@ mod tests {
         assert_eq!(counters.read, 10240);
         assert_eq!(counters.written, 20480);
         assert_eq!(counters.busy_ms, 50);
+        assert_eq!(counters.read_ops, 1);
+        assert_eq!(counters.write_ops, 2);
+        assert_eq!(counters.in_flight, 0);
         assert!(parse("8 0 sda").is_none());
     }
 

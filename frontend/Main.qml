@@ -488,19 +488,29 @@ ApplicationWindow {
                         color: window.textPrimary
                         background: Rectangle { radius: 8; color: window.surfaceRaised; border.color: window.border }
                     }
-                    Label { text: "Top 100 processes by memory · read-only"; color: window.textMuted }
+                    ComboBox {
+                        id: processSort
+                        model: ["Memory", "CPU", "Read + write", "PID"]
+                        Layout.fillWidth: true
+                    }
+                    Label { text: "Up to 300 CPU, memory and I/O leaders · read-only"; color: window.textMuted }
                     ListView {
                         id: processList
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
                         spacing: 4
-                        model: systemMonitor.processes.filter(p => (p.name + " " + p.pid).toLowerCase().includes(processSearch.text.toLowerCase()))
+                        model: systemMonitor.processes.filter(p => (p.name + " " + p.pid).toLowerCase().includes(processSearch.text.toLowerCase())).sort((a,b) => {
+                            if (processSort.currentIndex === 1) return b.cpu_percent - a.cpu_percent || a.pid - b.pid
+                            if (processSort.currentIndex === 2) return ((b.read_bytes_delta || 0) + (b.written_bytes_delta || 0)) - ((a.read_bytes_delta || 0) + (a.written_bytes_delta || 0)) || a.pid - b.pid
+                            if (processSort.currentIndex === 3) return a.pid - b.pid
+                            return b.memory_bytes - a.memory_bytes || a.pid - b.pid
+                        })
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
                             width: processList.width
-                            height: 62
+                            height: 78
                             radius: 6
                             color: window.surfaceRaised
                             RowLayout {
@@ -516,6 +526,13 @@ ApplicationWindow {
                                         color: window.textMuted
                                         font.pixelSize: 10
                                         text: typeof modelData.runtime_seconds === "number" ? "Runtime " + modelData.runtime_seconds + "s · Parent " + (modelData.parent_pid || "—") : "Details unavailable"
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        color: window.textMuted
+                                        font.pixelSize: 10
+                                        text: typeof modelData.read_bytes_delta === "number" ? "Sample I/O: " + (modelData.read_bytes_delta / 1048576).toFixed(2) + " MiB read · " + (modelData.written_bytes_delta / 1048576).toFixed(2) + " MiB written" : "I/O unavailable"
                                     }
                                 }
                                 Label { text: modelData.cpu_percent.toFixed(1) + "%"; color: window.blue; Layout.preferredWidth: 80 }
@@ -551,12 +568,12 @@ ApplicationWindow {
                             { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
                             { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
                             { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, extra: "Read IOPS " + (typeof d.read_ops_per_second === "number" ? d.read_ops_per_second.toFixed(1) : "—") + " · Write IOPS " + (typeof d.write_ops_per_second === "number" ? d.write_ops_per_second.toFixed(1) : "—") + " · In flight " + (d.in_flight ?? "—"), samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
                             width: inventory.width
-                            height: window.activePage === "Disk activity" ? 204 : 82
+                            height: window.activePage === "Disk activity" ? 226 : 82
                             radius: 10
                             color: window.surface
                             border.color: window.border
@@ -611,6 +628,11 @@ ApplicationWindow {
                                         }
                                         ctx.stroke()
                                     }
+                                }
+                                Label {
+                                    visible: window.activePage === "Disk activity"
+                                    text: modelData.extra || ""
+                                    color: window.textMuted
                                 }
                                 Label {
                                     visible: window.activePage === "Disk activity"
