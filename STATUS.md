@@ -51,3 +51,7 @@ CI #11 and #13 completed all four jobs successfully; #12 formatting failure reso
 ## Disk throughput history
 
 CI #14 passed all four jobs. Added per-device read/write rate histories bounded to 60 samples, null gaps, shared-scale QML chart and regression assertions. Windows disk activity remains unsupported; new CI and physical visual validation pending.
+
+## Storage classification
+
+CI #15 Rust jobs passed on Linux and Windows; Qt jobs were still running at publication. Added optional device_kind and removable metadata, Linux classification and tests, QML labels. Non-rotational devices are not assumed to be SATA SSDs; virtual and NVMe names are Linux naming heuristics. Removable is the kernel flag, not USB transport detection. Windows live disk telemetry and same-name replacement detection remain pending. New CI pending.

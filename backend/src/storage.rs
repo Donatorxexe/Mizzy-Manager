@@ -5,6 +5,8 @@ pub struct BlockDevice {
     pub name: String,
     pub model: Option<String>,
     pub rotational: Option<bool>,
+    pub device_kind: Option<&'static str>,
+    pub removable: Option<bool>,
     pub capacity_bytes: Option<u64>,
     pub read_bytes: u64,
     pub written_bytes: u64,
@@ -38,7 +40,29 @@ struct Counters {
 struct DeviceInfo {
     model: Option<String>,
     rotational: Option<bool>,
+    device_kind: Option<&'static str>,
+    removable: Option<bool>,
     capacity_bytes: Option<u64>,
+}
+
+#[cfg(target_os = "linux")]
+fn device_kind(name: &str, rotational: Option<bool>) -> Option<&'static str> {
+    if name.starts_with("dm-") || name.starts_with("md") || name.starts_with("zram") {
+        Some("Virtual")
+    } else if name.starts_with("nvme") {
+        Some("NVMe")
+    } else {
+        rotational.map(|value| if value { "HDD" } else { "Non-rotational" })
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn flag(value: &str) -> Option<bool> {
+    match value {
+        "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -50,13 +74,12 @@ fn device_info(name: &str) -> DeviceInfo {
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())
     };
+    let rotational = read("queue/rotational").as_deref().and_then(flag);
     DeviceInfo {
         model: read("device/model"),
-        rotational: read("queue/rotational").and_then(|value| match value.as_str() {
-            "0" => Some(false),
-            "1" => Some(true),
-            _ => None,
-        }),
+        rotational,
+        device_kind: device_kind(name, rotational),
+        removable: read("removable").as_deref().and_then(flag),
         capacity_bytes: read("size")
             .and_then(|value| value.parse::<u64>().ok())
             .and_then(|sectors| sectors.checked_mul(512)),
@@ -129,6 +152,8 @@ impl Collector {
                     name: name.clone(),
                     model: self.inventory.get(name).and_then(|info| info.model.clone()),
                     rotational: self.inventory.get(name).and_then(|info| info.rotational),
+                    device_kind: self.inventory.get(name).and_then(|info| info.device_kind),
+                    removable: self.inventory.get(name).and_then(|info| info.removable),
                     capacity_bytes: self
                         .inventory
                         .get(name)
@@ -167,6 +192,18 @@ mod tests {
         assert_eq!(counters.written, 20480);
         assert_eq!(counters.busy_ms, 50);
         assert!(parse("8 0 sda").is_none());
+    }
+
+    #[test]
+    fn classifies_devices_without_guessing_transport() {
+        assert_eq!(device_kind("nvme0n1", Some(false)), Some("NVMe"));
+        assert_eq!(device_kind("sda", Some(true)), Some("HDD"));
+        assert_eq!(device_kind("sdb", Some(false)), Some("Non-rotational"));
+        assert_eq!(device_kind("dm-0", Some(true)), Some("Virtual"));
+        assert_eq!(device_kind("sdc", None), None);
+        assert_eq!(flag("1"), Some(true));
+        assert_eq!(flag("0"), Some(false));
+        assert_eq!(flag("2"), None);
     }
 
     #[test]
