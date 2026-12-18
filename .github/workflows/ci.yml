@@ -106,6 +106,20 @@ jobs:
       - name: Build frontend
         working-directory: "source/frontend"
         run: cmake --build build --parallel 2
+      - name: Check Linux Qt executables for copy relocations
+        working-directory: source/frontend/build
+        shell: bash
+        run: |
+          for target in mizzy-manager-ui system-monitor-test; do
+            readelf -hW "$target" > header.txt
+            grep -E 'Type: +DYN' header.txt
+            readelf -rW "$target" > relocations.txt
+            if grep -E 'R_[[:alnum:]_]+_COPY[[:space:]]' relocations.txt; then
+              echo "::error::$target contains copy relocations"
+              exit 1
+            fi
+            echo "$target passed ELF checks"
+          done
       - name: Run frontend tests
         working-directory: "source/frontend"
         run: ctest --test-dir build --output-on-failure
@@ -124,6 +138,19 @@ jobs:
           QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software bundle-linux/mizzy-manager-ui --smoke-test
           python3 "source/tools/bundle_manifest.py" bundle-linux
           tar -czf mizzy-manager-linux.tar.gz -C bundle-linux .
+      - name: Run extracted Ubuntu bundle with Arch Linux system Qt
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          mkdir verify-linux
+          tar -xzf mizzy-manager-linux.tar.gz -C verify-linux
+          python3 source/tools/bundle_manifest.py verify-linux --verify
+          docker run --rm -v "$PWD/verify-linux:/bundle:ro" archlinux:base bash -ec '
+            pacman -Syu --noconfirm --needed qt6-declarative ttf-dejavu
+            pacman -Q glibc qt6-base qt6-declarative
+            export HOME=/tmp QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+            exec setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs /bundle/mizzy-manager-ui --smoke-test
+          '
       - uses: actions/upload-artifact@v4
         with:
           name: mizzy-manager-linux-bundle
