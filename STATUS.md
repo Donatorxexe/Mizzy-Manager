@@ -27,3 +27,7 @@ CI #7 on d41d84ec: both Rust jobs passed formatting, tests, Clippy and release b
 ## Qt telemetry integration
 
 CI #7 confirmed green all four jobs; #8 in progress at inspection. Qt exposes optional platform details, CPU frequencies, block devices and numeric hardware metrics. Added disk activity page with throughput and busy bar, hardware identity/power rows, CPU frequencies and process runtime/parent display. Missing optional data remains unavailable; Windows disk activity remains unsupported. Hardware metrics exposed to QML but not yet used in charts. New CI pending; no physical validation.
+
+## Extended telemetry validation
+
+CI #8 Rust Linux/Windows and Qt Linux passed; Qt Windows pending at inspection. CI #9 Rust Linux/Windows passed; Qt pending. Added Qt regression coverage for optional platform, CPU frequency, disk and hardware metrics including clearing on legacy frames. Added platform and block device capability reporting and a Live metrics page. New revision not yet validated. No physical tests or Windows disk rates. Main/develop untouched.

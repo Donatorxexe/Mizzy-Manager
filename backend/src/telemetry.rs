@@ -46,11 +46,28 @@ pub(crate) fn capabilities() -> Vec<Capability> {
         ],
         _ => ["unsupported"; 5],
     };
-    ["gpu", "usb", "displays", "cooling", "wireless"]
+    let mut entries: Vec<_> = ["gpu", "usb", "displays", "cooling", "wireless"]
         .into_iter()
         .zip(support)
         .map(|(module, support)| Capability { module, support })
-        .collect()
+        .collect();
+    entries.push(Capability {
+        module: "block_devices",
+        support: if platform == "linux" {
+            "partial"
+        } else {
+            "unsupported"
+        },
+    });
+    entries.push(Capability {
+        module: "platform",
+        support: if matches!(platform, "linux" | "windows") {
+            "partial"
+        } else {
+            "unsupported"
+        },
+    });
+    entries
 }
 
 #[cfg(test)]
@@ -71,7 +88,7 @@ mod tests {
         let names: std::collections::HashSet<_> =
             entries.iter().map(|entry| entry.module).collect();
         assert_eq!(names.len(), entries.len());
-        assert_eq!(entries.len(), 5);
+        assert_eq!(entries.len(), 7);
     }
 }
 

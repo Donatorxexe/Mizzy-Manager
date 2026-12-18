@@ -69,6 +69,21 @@ private slots:
         QVERIFY(!monitor.live());
     }
 
+    void extendedTelemetry()
+    {
+        SystemMonitor monitor;
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3,"platform":{"architecture":"x86_64"},"cpu_frequency_mhz":[3500,3600],"block_devices":[{"name":"sda","busy_percent":null}],"hardware_metrics":[{"source":"gpu","label":"Load","value":42,"unit":"percent"}]})");
+        QCOMPARE(monitor.platformDetails().value(QStringLiteral("architecture")).toString(), QStringLiteral("x86_64"));
+        QCOMPARE(monitor.cpuFrequency().size(), qsizetype(2));
+        QCOMPARE(monitor.blockDevices().size(), qsizetype(1));
+        QCOMPARE(monitor.hardwareMetrics().size(), qsizetype(1));
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QVERIFY(monitor.platformDetails().isEmpty());
+        QVERIFY(monitor.cpuFrequency().isEmpty());
+        QVERIFY(monitor.blockDevices().isEmpty());
+        QVERIFY(monitor.hardwareMetrics().isEmpty());
+    }
+
     void historyIsBounded()
     {
         SystemMonitor monitor;

@@ -98,6 +98,7 @@ ApplicationWindow {
                             { name: "Network", glyph: "⌘" },
                             { name: "Processes", glyph: "≋" },
                             { name: "Sensors", glyph: "◉" },
+                            { name: "Live metrics", glyph: "⌁" },
                             { name: "CPU cores", glyph: "▦" },
                             { name: "GPU", glyph: "▣" },
                             { name: "Cooling", glyph: "◉" },
@@ -525,7 +526,7 @@ ApplicationWindow {
                 }
 
                 Rectangle {
-                    visible: ["Hardware", "Storage", "Disk activity", "Network", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
+                    visible: ["Hardware", "Storage", "Disk activity", "Network", "Sensors", "Live metrics", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 14
@@ -550,7 +551,7 @@ ApplicationWindow {
                             { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
                             { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
                             { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name, detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name, detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
@@ -573,7 +574,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     color: window.textMuted
-                                    text: ["Hardware", "Disk activity", "Sensors", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage) ? modelData.detail :
+                                    text: ["Hardware", "Disk activity", "Sensors", "Live metrics", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage) ? modelData.detail :
                                           window.activePage === "Storage" ?
                                           (modelData.filesystem || "Unknown") + " · " +
                                           (modelData.available_bytes / 1073741824).toFixed(1) + " GiB free / " +
