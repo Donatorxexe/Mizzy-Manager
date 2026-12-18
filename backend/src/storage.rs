@@ -3,6 +3,9 @@ use serde::Serialize;
 #[derive(Debug, Clone, Serialize)]
 pub struct BlockDevice {
     pub name: String,
+    pub model: Option<String>,
+    pub rotational: Option<bool>,
+    pub capacity_bytes: Option<u64>,
     pub read_bytes: u64,
     pub written_bytes: u64,
     pub read_bytes_per_second: Option<f64>,
@@ -16,6 +19,10 @@ pub struct Collector {
     previous: std::collections::BTreeMap<String, Counters>,
     #[cfg(target_os = "linux")]
     sampled: Option<std::time::Instant>,
+    #[cfg(target_os = "linux")]
+    inventory: std::collections::BTreeMap<String, DeviceInfo>,
+    #[cfg(target_os = "linux")]
+    inventory_sampled: Option<std::time::Instant>,
 }
 
 #[cfg(target_os = "linux")]
@@ -24,6 +31,36 @@ struct Counters {
     read: u64,
     written: u64,
     busy_ms: u64,
+}
+
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct DeviceInfo {
+    model: Option<String>,
+    rotational: Option<bool>,
+    capacity_bytes: Option<u64>,
+}
+
+#[cfg(target_os = "linux")]
+fn device_info(name: &str) -> DeviceInfo {
+    let root = std::path::Path::new("/sys/block").join(name);
+    let read = |path: &str| {
+        std::fs::read_to_string(root.join(path))
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    };
+    DeviceInfo {
+        model: read("device/model"),
+        rotational: read("queue/rotational").and_then(|value| match value.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        }),
+        capacity_bytes: read("size")
+            .and_then(|value| value.parse::<u64>().ok())
+            .and_then(|sectors| sectors.checked_mul(512)),
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -56,6 +93,8 @@ impl Collector {
         let Ok(raw) = std::fs::read_to_string("/proc/diskstats") else {
             self.previous.clear();
             self.sampled = None;
+            self.inventory.clear();
+            self.inventory_sampled = None;
             return Vec::new();
         };
         let now = std::time::Instant::now();
@@ -71,12 +110,31 @@ impl Collector {
                     && !name.starts_with("ram")
             })
             .collect();
+        if self
+            .inventory_sampled
+            .map_or(true, |time| {
+                time.elapsed() >= std::time::Duration::from_secs(5)
+            })
+            || current.keys().ne(self.inventory.keys())
+        {
+            self.inventory = current
+                .keys()
+                .map(|name| (name.clone(), device_info(name)))
+                .collect();
+            self.inventory_sampled = Some(now);
+        }
         let result = current
             .iter()
             .map(|(name, counters)| {
                 let prior = self.previous.get(name).zip(elapsed);
                 BlockDevice {
                     name: name.clone(),
+                    model: self.inventory.get(name).and_then(|info| info.model.clone()),
+                    rotational: self.inventory.get(name).and_then(|info| info.rotational),
+                    capacity_bytes: self
+                        .inventory
+                        .get(name)
+                        .and_then(|info| info.capacity_bytes),
                     read_bytes: counters.read,
                     written_bytes: counters.written,
                     read_bytes_per_second: prior.and_then(|(p, t)| rate(counters.read, p.read, t)),
