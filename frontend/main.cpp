@@ -8,6 +8,8 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    QGuiApplication::setOrganizationName("MizzyManager");
+    QGuiApplication::setOrganizationDomain("mizzy-manager");
     QGuiApplication::setApplicationName("Mizzy Manager Evolution 2.0");
 
     SystemMonitor monitor;

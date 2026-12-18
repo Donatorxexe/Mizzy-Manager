@@ -24,6 +24,9 @@ ApplicationWindow {
         property bool showCharts: true
         property bool compactSidebar: false
         property string accentChoice: "Lavender"
+        property bool rememberWindowSize: true
+        property int savedWidth: 1240
+        property int savedHeight: 800
     }
     onActivePageChanged: inventoryFilter = ""
     property color textPrimary: "#cdd6f4"
@@ -48,6 +51,12 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+5"; onActivated: window.activePage = "Gaming" }
     Shortcut { sequence: "Ctrl+F"; onActivated: navigationSearch.forceActiveFocus() }
 
+    onClosing: {
+        if (preferences.rememberWindowSize && visibility === Window.Windowed) {
+            preferences.savedWidth = width
+            preferences.savedHeight = height
+        }
+    }
     Component.onDestruction: systemMonitor.stop()
 
     Rectangle {
@@ -782,6 +791,11 @@ ApplicationWindow {
                         checked: preferences.compactSidebar
                         onToggled: preferences.compactSidebar = checked
                     }
+                    Switch {
+                        text: "Remember window size"
+                        checked: preferences.rememberWindowSize
+                        onToggled: preferences.rememberWindowSize = checked
+                    }
                     Label { text: "Accent color"; color: window.textPrimary }
                     ComboBox {
                         model: ["Lavender", "Blue", "Green", "Peach"]
@@ -794,6 +808,9 @@ ApplicationWindow {
                             preferences.showCharts = true
                             preferences.compactSidebar = false
                             preferences.accentChoice = "Lavender"
+                            preferences.rememberWindowSize = true
+                            preferences.savedWidth = 1240
+                            preferences.savedHeight = 800
                         }
                     }
                     Label { text: "Preferences are stored locally. No system settings are changed."; color: window.textMuted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
@@ -987,5 +1004,11 @@ ApplicationWindow {
         }
     }
 
-    Component.onCompleted: systemMonitor.start()
+    Component.onCompleted: {
+        if (preferences.rememberWindowSize) {
+            width = Math.max(minimumWidth, Math.min(preferences.savedWidth, Screen.desktopAvailableWidth))
+            height = Math.max(minimumHeight, Math.min(preferences.savedHeight, Screen.desktopAvailableHeight))
+        }
+        systemMonitor.start()
+    }
 }
