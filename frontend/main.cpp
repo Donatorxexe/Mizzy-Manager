@@ -27,6 +27,13 @@ int main(int argc, char *argv[])
             return 5;
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, smokeSettings.path());
+        QSettings seed;
+        seed.setValue(QStringLiteral("Interface/samplingInterval"), 750);
+        seed.setValue(QStringLiteral("Interface/accentChoice"), QStringLiteral("Invalid"));
+        seed.setValue(QStringLiteral("Interface/showCharts"), false);
+        seed.sync();
+        if (seed.status() != QSettings::NoError)
+            return 5;
     }
     bool qmlWarnings = false;
     SystemMonitor monitor;
@@ -54,11 +61,36 @@ int main(int argc, char *argv[])
                                    "Displays", "Gaming", "Wireless", "Diagnostics", "Settings"};
         auto *root = engine.rootObjects().first();
         qsizetype nextPage = 0;
+        int phase = 0;
         QTimer poll;
         QObject::connect(&poll, &QTimer::timeout, &app, [&] {
             if (!monitor.live())
                 return;
             if (nextPage == pages.size()) {
+                if (phase == 0) {
+                    if (monitor.samplingInterval() != 1000 ||
+                        root->property("showOverviewCharts").toBool() ||
+                        root->property("accent").toString() != QStringLiteral("#cba6f7") ||
+                        !QMetaObject::invokeMethod(root, "applyInterval", Q_ARG(QVariant, QVariant(500)))) {
+                        app.exit(6);
+                        return;
+                    }
+                    ++phase;
+                    return;
+                }
+                if (phase == 1) {
+                    if (monitor.samplingInterval() != 500 ||
+                        !QMetaObject::invokeMethod(root, "restoreDefaults")) {
+                        app.exit(7);
+                        return;
+                    }
+                    ++phase;
+                    return;
+                }
+                if (monitor.samplingInterval() != 1000 || !root->property("showOverviewCharts").toBool()) {
+                    app.exit(8);
+                    return;
+                }
                 app.exit(qmlWarnings ? 4 : 0);
                 return;
             }
@@ -69,7 +101,7 @@ int main(int argc, char *argv[])
                 app.exit(3);
         });
         poll.start(100);
-        QTimer::singleShot(15000, &app, [&app] { app.exit(2); });
+        QTimer::singleShot(30000, &app, [&app] { app.exit(2); });
         return app.exec();
     }
 

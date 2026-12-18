@@ -18,6 +18,31 @@ ApplicationWindow {
     property string inventoryFilter: ""
     property bool compactNavigation: width < 1050 || preferences.compactSidebar
     property bool showOverviewCharts: preferences.showCharts
+    readonly property var intervals: [500, 1000, 2000, 3000]
+    readonly property var accents: ["Lavender", "Blue", "Green", "Peach"]
+
+    function applyInterval(value) {
+        preferences.samplingInterval = intervals.indexOf(value) >= 0 ? value : 1000
+        systemMonitor.setSamplingInterval(preferences.samplingInterval)
+    }
+
+    function restoreWindowSize() {
+        width = Math.max(minimumWidth, Math.min(preferences.savedWidth, Screen.desktopAvailableWidth))
+        height = Math.max(minimumHeight, Math.min(preferences.savedHeight, Screen.desktopAvailableHeight))
+    }
+
+    function restoreDefaults() {
+        preferences.showCharts = true
+        preferences.compactSidebar = false
+        preferences.accentChoice = accents[0]
+        preferences.rememberWindowSize = true
+        preferences.savedWidth = 1240
+        preferences.savedHeight = 800
+        if (visibility === Window.Windowed)
+            restoreWindowSize()
+        applyInterval(1000)
+    }
+
     Settings {
         id: preferences
         category: "Interface"
@@ -248,10 +273,7 @@ ApplicationWindow {
                     Button {
                         text: "Reconnect"
                         visible: !systemMonitor.live && window.activePage !== "Overview"
-                        onClicked: {
-                            systemMonitor.stop()
-                            systemMonitor.start()
-                        }
+                        onClicked: systemMonitor.reconnect()
                     }
                     Rectangle {
                         radius: 18
@@ -308,10 +330,7 @@ ApplicationWindow {
                         Button {
                             text: "Reconnect"
                             flat: true
-                            onClicked: {
-                                systemMonitor.stop()
-                                systemMonitor.start()
-                            }
+                            onClicked: systemMonitor.reconnect()
                             contentItem: Label { text: parent.text; color: window.accent; font.pixelSize: 12; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                             background: Rectangle { radius: 9; color: "#352a4b"; border.color: "#51406d" }
                         }
@@ -800,30 +819,18 @@ ApplicationWindow {
                     Label { text: "Sampling interval"; color: window.textPrimary }
                     ComboBox {
                         model: ["500 ms", "1 second", "2 seconds", "3 seconds"]
-                        currentIndex: Math.max(0, [500, 1000, 2000, 3000].indexOf(preferences.samplingInterval))
-                        onActivated: {
-                            preferences.samplingInterval = [500, 1000, 2000, 3000][currentIndex]
-                            systemMonitor.setSamplingInterval(preferences.samplingInterval)
-                        }
+                        currentIndex: window.intervals.indexOf(preferences.samplingInterval)
+                        onActivated: window.applyInterval(window.intervals[currentIndex])
                     }
                     Label { text: "Accent color"; color: window.textPrimary }
                     ComboBox {
-                        model: ["Lavender", "Blue", "Green", "Peach"]
+                        model: window.accents
                         currentIndex: Math.max(0, model.indexOf(preferences.accentChoice))
                         onActivated: preferences.accentChoice = currentText
                     }
                     Button {
                         text: "Restore interface defaults"
-                        onClicked: {
-                            preferences.showCharts = true
-                            preferences.compactSidebar = false
-                            preferences.accentChoice = "Lavender"
-                            preferences.samplingInterval = 1000
-                            systemMonitor.setSamplingInterval(1000)
-                            preferences.rememberWindowSize = true
-                            preferences.savedWidth = 1240
-                            preferences.savedHeight = 800
-                        }
+                        onClicked: window.restoreDefaults()
                     }
                     Label { text: "Preferences are stored locally. No system settings are changed."; color: window.textMuted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Item { Layout.fillHeight: true }
@@ -1024,11 +1031,11 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
-        if (preferences.rememberWindowSize) {
-            width = Math.max(minimumWidth, Math.min(preferences.savedWidth, Screen.desktopAvailableWidth))
-            height = Math.max(minimumHeight, Math.min(preferences.savedHeight, Screen.desktopAvailableHeight))
-        }
-        systemMonitor.setSamplingInterval(preferences.samplingInterval)
+        if (preferences.rememberWindowSize)
+            restoreWindowSize()
+        if (accents.indexOf(preferences.accentChoice) < 0)
+            preferences.accentChoice = accents[0]
+        applyInterval(preferences.samplingInterval)
         systemMonitor.start()
     }
 }

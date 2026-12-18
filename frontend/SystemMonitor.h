@@ -93,6 +93,7 @@ public:
     QVariantList diagnostics() const { return m_diagnostics; }
     Q_INVOKABLE void start(const QString &backendPath = QString());
     Q_INVOKABLE void stop();
+    Q_INVOKABLE void reconnect();
     Q_INVOKABLE void setSamplingInterval(int milliseconds);
 
 signals:
@@ -117,6 +118,9 @@ private:
     QVariantList m_cpuHistory, m_memoryHistory;
     double m_cpuPercent = 0, m_memoryPercent = 0;
     QTimer m_watchdog;
+    QTimer m_killTimeout;
+    QTimer m_restart;
+    bool m_restarting = false;
     int m_samplingInterval = 1000;
     QVariantList m_disks, m_networks;
     QVariantMap m_platformDetails, m_diskHistory, m_diskRateHistory;

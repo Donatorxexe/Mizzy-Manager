@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "SystemMonitor.h"
 #include <QtTest/QtTest>
 
@@ -19,6 +20,41 @@ private slots:
         QCOMPARE(spy.count(), 2);
         monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
         QCOMPARE(monitor.m_watchdog.interval(), 9000);
+    }
+
+    void restartUsesLatestIntervalAndOriginalProgram()
+    {
+        SystemMonitor monitor;
+        QSignalSpy started(&monitor.m_process, &QProcess::started);
+        const auto program = QCoreApplication::applicationFilePath();
+        monitor.start(program);
+        QTRY_COMPARE(started.count(), 1);
+        monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        monitor.setSamplingInterval(500);
+        monitor.setSamplingInterval(2000);
+        monitor.reconnect();
+        QVERIFY(monitor.m_restarting);
+        QVERIFY(!monitor.live());
+        QTRY_COMPARE(started.count(), 2);
+        QCOMPARE(monitor.m_process.program(), program);
+        QCOMPARE(monitor.m_process.arguments().last(), QStringLiteral("2000"));
+        QVERIFY(monitor.cpuHistory().isEmpty());
+        QVERIFY(!monitor.m_killTimeout.isActive());
+        QVERIFY(!monitor.m_restarting);
+        monitor.stop();
+    }
+
+    void stopCancelsPendingRestart()
+    {
+        SystemMonitor monitor;
+        monitor.start(QCoreApplication::applicationFilePath());
+        QTRY_COMPARE(monitor.m_process.state(), QProcess::Running);
+        monitor.reconnect();
+        monitor.stop();
+        QVERIFY(!monitor.m_restart.isActive());
+        QVERIFY(!monitor.m_killTimeout.isActive());
+        QVERIFY(!monitor.m_restarting);
+        QCOMPARE(monitor.m_process.state(), QProcess::NotRunning);
     }
 
     void validSnapshot()
@@ -128,5 +164,15 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(SystemMonitorTest)
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    // Stand in for a long-running collector without a shell or external binary.
+    if (app.arguments().value(1) == QStringLiteral("--watch")) {
+        QTimer::singleShot(10000, &app, &QCoreApplication::quit);
+        return app.exec();
+    }
+    SystemMonitorTest tests;
+    return QTest::qExec(&tests, argc, argv);
+}
 #include "SystemMonitorTest.moc"

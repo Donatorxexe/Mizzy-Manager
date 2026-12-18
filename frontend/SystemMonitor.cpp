@@ -11,6 +11,13 @@
 SystemMonitor::SystemMonitor(QObject *parent)
     : QObject(parent)
 {
+    m_killTimeout.setSingleShot(true);
+    connect(&m_killTimeout, &QTimer::timeout, &m_process, &QProcess::kill);
+    m_restart.setSingleShot(true);
+    connect(&m_restart, &QTimer::timeout, this, [this] {
+        m_restarting = false;
+        start(m_process.program());
+    });
     m_watchdog.setSingleShot(true);
     connect(&m_watchdog, &QTimer::timeout, this, [this] {
         setStatus(QStringLiteral("Backend stalled — no recent metrics"));
@@ -55,7 +62,7 @@ QString SystemMonitor::findBackend(const QString &requestedPath) const
 
 void SystemMonitor::start(const QString &backendPath)
 {
-    if (m_process.state() != QProcess::NotRunning)
+    if (m_restarting || m_process.state() != QProcess::NotRunning)
         return;
 
     const QString executable = findBackend(backendPath);
@@ -94,14 +101,32 @@ void SystemMonitor::setSamplingInterval(int milliseconds)
         return;
     m_samplingInterval = interval;
     emit samplingIntervalChanged();
-    if (m_process.state() != QProcess::NotRunning) {
-        stop();
-        start();
+    if (m_process.state() != QProcess::NotRunning)
+        reconnect();
+}
+
+void SystemMonitor::reconnect()
+{
+    if (m_restarting)
+        return;
+    if (m_process.state() == QProcess::NotRunning) {
+        start(m_process.program());
+        return;
     }
+
+    // Collapse further interval changes until the previous collector exits.
+    m_restarting = true;
+    m_watchdog.stop();
+    setStatus(QStringLiteral("Restarting backend…"));
+    m_killTimeout.start(1500);
+    m_process.terminate();
 }
 
 void SystemMonitor::stop()
 {
+    m_restarting = false;
+    m_killTimeout.stop();
+    m_restart.stop();
     m_watchdog.stop();
     if (m_process.state() == QProcess::NotRunning) {
         setStatus(QStringLiteral("Backend stopped"));
@@ -125,7 +150,9 @@ void SystemMonitor::setStatus(const QString &status)
 
 void SystemMonitor::readBackendOutput()
 {
-    consumeBytes(m_process.readAllStandardOutput());
+    const auto bytes = m_process.readAllStandardOutput();
+    if (!m_restarting)
+        consumeBytes(bytes);
 }
 
 void SystemMonitor::consumeBytes(const QByteArray &bytes)
@@ -275,14 +302,25 @@ void SystemMonitor::consumeLine(const QByteArray &line)
 
 void SystemMonitor::handleBackendError(QProcess::ProcessError error)
 {
-    if (error == QProcess::FailedToStart)
+    if (error == QProcess::FailedToStart) {
         m_watchdog.stop();
+        m_killTimeout.stop();
+        m_restarting = false;
+    } else if (m_restarting) {
+        return;
+    }
     setStatus(QStringLiteral("Backend process error: ") + m_process.errorString());
 }
 
 void SystemMonitor::handleBackendFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
     m_watchdog.stop();
+    m_killTimeout.stop();
+    if (m_restarting) {
+        // Leave the finished signal before reusing this QProcess.
+        m_restart.start(0);
+        return;
+    }
     if (exitStatus == QProcess::CrashExit || exitCode != 0)
         setStatus(QStringLiteral("Backend exited unexpectedly (%1)").arg(exitCode));
     else
