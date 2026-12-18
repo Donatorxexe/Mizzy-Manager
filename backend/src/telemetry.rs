@@ -53,7 +53,7 @@ pub(crate) fn capabilities() -> Vec<Capability> {
         .collect();
     entries.push(Capability {
         module: "block_devices",
-        support: if platform == "linux" {
+        support: if matches!(platform, "linux" | "windows") {
             "partial"
         } else {
             "unsupported"

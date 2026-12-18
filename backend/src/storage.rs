@@ -12,9 +12,9 @@ pub struct BlockDevice {
     pub physical_sector_bytes: Option<u64>,
     pub read_ops_per_second: Option<f64>,
     pub write_ops_per_second: Option<f64>,
-    pub in_flight: u64,
-    pub read_bytes: u64,
-    pub written_bytes: u64,
+    pub in_flight: Option<u64>,
+    pub read_bytes: Option<u64>,
+    pub written_bytes: Option<u64>,
     pub read_bytes_per_second: Option<f64>,
     pub write_bytes_per_second: Option<f64>,
     pub busy_percent: Option<f64>,
@@ -22,6 +22,8 @@ pub struct BlockDevice {
 
 #[derive(Default)]
 pub struct Collector {
+    #[cfg(target_os = "windows")]
+    windows: windows::Collector,
     #[cfg(target_os = "linux")]
     previous: std::collections::BTreeMap<String, Counters>,
     #[cfg(target_os = "linux")]
@@ -185,9 +187,9 @@ impl Collector {
                         .and_then(|(p, t)| rate(counters.read_ops, p.read_ops, t)),
                     write_ops_per_second: prior
                         .and_then(|(p, t)| rate(counters.write_ops, p.write_ops, t)),
-                    in_flight: counters.in_flight,
-                    read_bytes: counters.read,
-                    written_bytes: counters.written,
+                    in_flight: Some(counters.in_flight),
+                    read_bytes: Some(counters.read),
+                    written_bytes: Some(counters.written),
                     read_bytes_per_second: prior.and_then(|(p, t)| rate(counters.read, p.read, t)),
                     write_bytes_per_second: prior
                         .and_then(|(p, t)| rate(counters.written, p.written, t)),
@@ -202,11 +204,19 @@ impl Collector {
         result
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
+    pub fn sample(&mut self) -> Vec<BlockDevice> {
+        self.windows.sample()
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     pub fn sample(&mut self) -> Vec<BlockDevice> {
         Vec::new()
     }
 }
+
+#[cfg(target_os = "windows")]
+mod windows;
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
