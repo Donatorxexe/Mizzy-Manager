@@ -74,3 +74,73 @@ mod tests {
         assert_eq!(entries.len(), 5);
     }
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct HardwareMetric {
+    pub source: &'static str,
+    pub label: String,
+    pub value: f64,
+    pub unit: &'static str,
+}
+
+pub(crate) fn hardware_metrics(
+    gpu: &[crate::devices::DeviceReading],
+    cooling: &[crate::devices::DeviceReading],
+) -> Vec<HardwareMetric> {
+    let mut metrics = Vec::new();
+    for (source, readings) in [("gpu", gpu), ("hwmon", cooling)] {
+        for reading in readings {
+            for (suffix, unit) in [
+                (" bytes", "bytes"),
+                ("%", "percent"),
+                (" RPM", "rpm"),
+                (" °C", "celsius"),
+                (" W", "watts"),
+                (" V", "volts"),
+            ] {
+                if let Some(raw) = reading.detail.strip_suffix(suffix) {
+                    if let Ok(value) = raw.parse::<f64>() {
+                        if value.is_finite() && (unit == "celsius" || value >= 0.0) {
+                            metrics.push(HardwareMetric {
+                                source,
+                                label: reading.title.clone(),
+                                value,
+                                unit,
+                            });
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    metrics
+}
+
+#[cfg(test)]
+mod hardware_tests {
+    use super::*;
+    use crate::devices::DeviceReading;
+
+    #[test]
+    fn extracts_numeric_metrics_without_inventing_missing_values() {
+        let gpu = [
+            DeviceReading {
+                title: "VRAM".to_owned(),
+                detail: "1024 bytes".to_owned(),
+            },
+            DeviceReading {
+                title: "Driver".to_owned(),
+                detail: "amdgpu".to_owned(),
+            },
+        ];
+        let cooling = [DeviceReading {
+            title: "Temperature".to_owned(),
+            detail: "42.5 °C".to_owned(),
+        }];
+        let metrics = hardware_metrics(&gpu, &cooling);
+        assert_eq!(metrics.len(), 2);
+        assert_eq!(metrics[0].value, 1024.0);
+        assert_eq!(metrics[1].unit, "celsius");
+    }
+}

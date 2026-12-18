@@ -69,6 +69,7 @@ pub struct SystemSnapshot {
     pub gaming: Vec<devices::DeviceReading>,
     pub wireless: Vec<devices::DeviceReading>,
     pub diagnostics: Vec<devices::DeviceReading>,
+    pub hardware_metrics: Vec<telemetry::HardwareMetric>,
     pub collection_duration_ms: f64,
     pub capabilities: Vec<telemetry::Capability>,
 }
@@ -240,6 +241,13 @@ impl SystemCollector {
             .map(|duration| duration.as_millis())
             .unwrap_or_default();
 
+        #[cfg(target_os = "windows")]
+        let gpu = self.inventory.gpu.clone();
+        #[cfg(not(target_os = "windows"))]
+        let gpu = devices::gpu();
+        let cooling = devices::cooling();
+        let hardware_metrics = telemetry::hardware_metrics(&gpu, &cooling);
+
         SystemSnapshot {
             schema_version: SNAPSHOT_SCHEMA_VERSION,
             timestamp_unix_ms,
@@ -261,13 +269,11 @@ impl SystemCollector {
             processes,
             sensors,
             core_usage,
-            #[cfg(target_os = "windows")]
-            gpu: self.inventory.gpu.clone(),
-            #[cfg(not(target_os = "windows"))]
-            gpu: devices::gpu(),
+            gpu,
             usb: self.inventory.usb.clone(),
             displays: self.inventory.displays.clone(),
-            cooling: devices::cooling(),
+            cooling,
+            hardware_metrics,
             gaming: self.inventory.gaming.clone(),
             wireless: self.inventory.wireless.clone(),
             diagnostics: self.inventory.diagnostics.clone(),

@@ -164,3 +164,7 @@ Read hwmon fan RPM, temperatures (millidegrees Celsius), power (microwatts) and 
 ## GPU inventory expansion
 
 Linux DRM reports kernel driver, GTT capacity/usage and memory utilisation when exposed by the driver. PCI IDs and numeric counters are validated; percentages above 100 are rejected. Added GPU validation unit test. GTT is not dedicated VRAM. No physical measurements or Windows live GPU support claimed. CI pending.
+
+## Structured hardware metrics
+
+Add optional-compatible hardware_metrics array to schema 1 with source, label, numeric value and explicit unit. Existing display strings retained. Derived from validated existing readings without duplicate hardware scans. This transitional adapter parses formatted readings and therefore retains their rounding; not a raw precision API. Added unit test. CI pending.
