@@ -346,7 +346,7 @@ ApplicationWindow {
                             Rectangle {
                                 Layout.fillWidth: true; height: 7; radius: 4; color: "#313244"
                                 Rectangle {
-                                    width: parent.width * systemMonitor.memoryPercent / 100
+                                    width: parent.width * Math.max(0, Math.min(1, systemMonitor.memoryPercent / 100))
                                     height: parent.height; radius: 4; color: window.accent
                                 }
                             }
@@ -438,6 +438,78 @@ ApplicationWindow {
                         }
                     }
                 }
+                GridLayout {
+                    visible: window.activePage === "Overview" && window.height >= 760
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    columns: 2
+                    columnSpacing: 12
+                    Repeater {
+                        model: [
+                            { title: "CPU HISTORY", samples: systemMonitor.cpuHistory, tint: window.blue },
+                            { title: "RAM HISTORY", samples: systemMonitor.memoryHistory, tint: window.accent }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumHeight: 75
+                            radius: 12
+                            color: window.surfaceRaised
+                            border.color: window.border
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Label { text: modelData.title; color: window.textMuted; font.pixelSize: 10; font.bold: true }
+                                    Item { Layout.fillWidth: true }
+                                    Label { text: "60 samples"; color: window.textMuted; font.pixelSize: 9 }
+                                }
+                                Canvas {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    property var samples: modelData.samples
+                                    property color tint: modelData.tint
+                                    onSamplesChanged: requestPaint()
+                                    onWidthChanged: requestPaint()
+                                    onHeightChanged: requestPaint()
+                                    onPaint: {
+                                        const ctx = getContext("2d")
+                                        ctx.clearRect(0, 0, width, height)
+                                        ctx.strokeStyle = window.border
+                                        for (let j = 0; j < 3; ++j) {
+                                            const y = 2 + (height - 4) * j / 2
+                                            ctx.beginPath()
+                                            ctx.moveTo(0, y)
+                                            ctx.lineTo(width, y)
+                                            ctx.stroke()
+                                        }
+                                        ctx.strokeStyle = tint
+                                        ctx.lineWidth = 2
+                                        ctx.beginPath()
+                                        let connected = false
+                                        for (let i = 0; i < samples.length; ++i) {
+                                            const value = samples[i]
+                                            if (typeof value !== "number" || !isFinite(value)) {
+                                                connected = false
+                                                continue
+                                            }
+                                            const x = width * (60 - samples.length + i) / 59
+                                            const y = 2 + (height - 4) * (1 - Math.max(0, Math.min(100, value)) / 100)
+                                            if (connected) ctx.lineTo(x, y)
+                                            else ctx.moveTo(x, y)
+                                            connected = true
+                                        }
+                                        ctx.stroke()
+                                    }
+                                }
+                            }
+                            TapHandler { onTapped: window.activePage = "Performance" }
+                        }
+                    }
+                }
+
                 ColumnLayout {
                     visible: window.activePage === "Performance"
                     Layout.fillWidth: true
@@ -743,7 +815,7 @@ ApplicationWindow {
                     }
                 }
 
-                Item { Layout.fillHeight: true }
+                Item { Layout.fillHeight: true; visible: window.activePage === "Overview" && window.height < 760 }
 
                 RowLayout {
                     Layout.fillWidth: true
