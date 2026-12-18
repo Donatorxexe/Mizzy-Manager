@@ -99,3 +99,7 @@ Responsive sidebar/workspace margins, compact welcome banner, tighter overview s
 ## Keyboard navigation and reconnect
 
 Added Ctrl+1–5 shortcuts for Overview, Performance, Processes, Disk activity and Gaming, Ctrl+F for navigation search, accessible names for navigation buttons, and reconnect action on disconnected detail pages. Renamed overview Refresh to Reconnect to reflect collector restart. New revision not yet validated in CI or on physical hardware.
+
+## Gaming workspace foundation
+
+Gaming page now shows live system-wide CPU/RAM/process summary alongside existing tool inventory. Explicitly distinguishes tool detection from game activity or FPS. No game detection or launcher execution added. CI #24 all four jobs passed; #25 Rust both and Qt Linux passed, Qt Windows pending; #26 Rust both passed, Qt pending; #27 pending. New revision not validated yet.

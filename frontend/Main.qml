@@ -673,6 +673,39 @@ ApplicationWindow {
                     }
                 }
 
+                RowLayout {
+                    visible: window.activePage === "Gaming"
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [
+                            { title: "CPU", value: systemMonitor.live ? systemMonitor.cpuUsage : "—", tint: window.blue },
+                            { title: "RAM", value: systemMonitor.live ? systemMonitor.memoryUsage : "—", tint: window.accent },
+                            { title: "PROCESSES", value: systemMonitor.live ? String(systemMonitor.processCount) : "—", tint: window.green }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 76
+                            radius: 12
+                            color: window.surfaceRaised
+                            border.color: window.border
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                Label { text: modelData.title; color: window.textMuted; font.pixelSize: 10; font.bold: true }
+                                Label { text: modelData.value; color: modelData.tint; font.pixelSize: 18; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: window.activePage === "Gaming"
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "System-wide live load · detected gaming tools below. Tool presence does not indicate an active game or FPS."
+                    color: window.textMuted
+                }
+
                 TextField {
                     visible: inventoryPanel.visible
                     Layout.fillWidth: true
