@@ -160,3 +160,7 @@ No physical tests performed. User explicitly chose to retain all project code an
 ## Native Linux sensor expansion
 
 Read hwmon fan RPM, temperatures (millidegrees Celsius), power (microwatts) and voltage (millivolts) with explicit unit conversion. Reject malformed channel names and invalid numeric readings. Two unit tests added. Hardware availability varies by driver; Windows live sensors remain unsupported. CI and physical tests pending.
+
+## GPU inventory expansion
+
+Linux DRM reports kernel driver, GTT capacity/usage and memory utilisation when exposed by the driver. PCI IDs and numeric counters are validated; percentages above 100 are rejected. Added GPU validation unit test. GTT is not dedicated VRAM. No physical measurements or Windows live GPU support claimed. CI pending.

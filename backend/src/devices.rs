@@ -15,6 +15,18 @@ mod linux {
         fs::read_to_string(path).ok().map(|s| s.trim().to_owned())
     }
 
+    fn valid_gpu_value(file: &str, value: &str) -> bool {
+        match file {
+            "vendor" | "device" => value
+                .strip_prefix("0x")
+                .is_some_and(|id| id.len() == 4 && id.bytes().all(|b| b.is_ascii_hexdigit())),
+            "gpu_busy_percent" | "mem_busy_percent" => {
+                value.parse::<u8>().is_ok_and(|number| number <= 100)
+            }
+            _ => value.parse::<u64>().is_ok(),
+        }
+    }
+
     pub fn gpu() -> Vec<DeviceReading> {
         let mut result = Vec::new();
         if let Ok(entries) = fs::read_dir("/sys/class/drm") {
@@ -27,14 +39,28 @@ mod linux {
                     continue;
                 }
                 let device = entry.path().join("device");
+                if let Ok(driver) = fs::read_link(device.join("driver")) {
+                    if let Some(driver) = driver.file_name() {
+                        result.push(DeviceReading {
+                            title: format!("{name} · Kernel driver"),
+                            detail: driver.to_string_lossy().into_owned(),
+                        });
+                    }
+                }
                 for (file, label, unit) in [
                     ("vendor", "PCI vendor", ""),
                     ("device", "PCI device", ""),
                     ("gpu_busy_percent", "GPU utilisation", "%"),
                     ("mem_info_vram_total", "VRAM capacity", " bytes"),
                     ("mem_info_vram_used", "VRAM used", " bytes"),
+                    ("mem_info_gtt_total", "GTT capacity", " bytes"),
+                    ("mem_info_gtt_used", "GTT used", " bytes"),
+                    ("mem_busy_percent", "Memory utilisation", "%"),
                 ] {
                     if let Some(value) = read(device.join(file)) {
+                        if !valid_gpu_value(file, &value) {
+                            continue;
+                        }
                         result.push(DeviceReading {
                             title: format!("{name} · {label}"),
                             detail: format!("{value}{unit}"),
@@ -101,7 +127,16 @@ mod linux {
 
     #[cfg(test)]
     mod tests {
-        use super::sensor_reading;
+        use super::{sensor_reading, valid_gpu_value};
+
+        #[test]
+        fn validates_gpu_metrics() {
+            assert!(valid_gpu_value("vendor", "0x1002"));
+            assert!(valid_gpu_value("gpu_busy_percent", "100"));
+            assert!(!valid_gpu_value("gpu_busy_percent", "101"));
+            assert!(!valid_gpu_value("mem_info_vram_used", "-1"));
+            assert!(!valid_gpu_value("device", "unknown"));
+        }
 
         #[test]
         fn converts_hwmon_units() {
