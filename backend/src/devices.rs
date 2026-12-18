@@ -134,9 +134,15 @@ mod linux {
                 if let Ok(files) = fs::read_dir(&path) {
                     for file in files.flatten() {
                         let name = file.file_name().to_string_lossy().into_owned();
+                        if !name.ends_with("_input") {
+                            continue;
+                        }
                         if let Some((label, detail)) = sensor_reading(&name, read(file.path())) {
                             result.push(DeviceReading {
-                                title: format!("{chip} · {label}"),
+                                title: format!(
+                                    "{} · {chip} · {label}",
+                                    entry.file_name().to_string_lossy()
+                                ),
                                 detail,
                             });
                         }

@@ -100,7 +100,10 @@ pub(crate) fn hardware_metrics(
             ] {
                 if let Some(raw) = reading.detail.strip_suffix(suffix) {
                     if let Ok(value) = raw.parse::<f64>() {
-                        if value.is_finite() && (unit == "celsius" || value >= 0.0) {
+                        if value.is_finite()
+                            && (unit == "celsius" || value >= 0.0)
+                            && (unit != "percent" || value <= 100.0)
+                        {
                             metrics.push(HardwareMetric {
                                 source,
                                 label: reading.title.clone(),

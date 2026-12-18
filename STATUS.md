@@ -11,3 +11,7 @@ Next: inspect CI #1–#4, fix failures, expand backend hardware/process coverage
 ## Latest round
 
 CI #1 green on all four jobs. CI #4 Linux 13 tests passed; Clippy failed on test module placement. Windows Rust passed, Qt skipped. Corrected module placement in this commit; rerun pending. Next verify CI before extending backend. No physical tests.
+
+## Sol comparison branch
+
+Independent branch experiment/sol-backend from 7c51e9b. Added CPU frequency, process parent/runtime/cumulative disk I/O, platform architecture, motherboard/firmware and optional power/battery data on Linux and Windows. Reduced unnecessary hwmon reads, distinguished hwmon instances and bounded numeric percentage metrics. Additive schema 1. Tests authored; CI and physical validation pending. Windows live GPU and cooling remain unsupported. No merge to develop/main.

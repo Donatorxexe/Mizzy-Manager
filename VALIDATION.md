@@ -172,3 +172,7 @@ Add optional-compatible hardware_metrics array to schema 1 with source, label, n
 ## Independent repository CI
 
 CI #1 (50283229680) passed all four Rust/Qt Linux/Windows jobs. CI #4 (50283639513) passed Windows Rust and all 13 Linux tests (9 unit, 4 CLI), but Linux Clippy rejected items_after_test_module in devices.rs. Qt jobs skipped. Move test module to end of Linux module without suppressing lint. New CI pending.
+
+## Sol comparison branch
+
+Independent branch experiment/sol-backend from 7c51e9b. Added CPU frequency, process parent/runtime/cumulative disk I/O, platform architecture, motherboard/firmware and optional power/battery data on Linux and Windows. Reduced unnecessary hwmon reads, distinguished hwmon instances and bounded numeric percentage metrics. Additive schema 1. Tests authored; CI and physical validation pending. Windows live GPU and cooling remain unsupported. No merge to develop/main.

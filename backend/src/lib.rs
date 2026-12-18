@@ -1,5 +1,6 @@
 pub mod devices;
 pub mod telemetry;
+pub mod platform;
 
 use serde::Serialize;
 use std::thread;
@@ -32,6 +33,10 @@ pub struct ProcessSnapshot {
     pub name: String,
     pub cpu_percent: f32,
     pub memory_bytes: u64,
+    pub parent_pid: Option<u32>,
+    pub runtime_seconds: u64,
+    pub read_bytes: u64,
+    pub written_bytes: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,6 +55,8 @@ pub struct SystemSnapshot {
     pub kernel_version: Option<String>,
     pub cpu_count: usize,
     pub cpu_brand: String,
+    pub cpu_frequency_mhz: Vec<u64>,
+    pub platform: platform::PlatformSnapshot,
     pub cpu_usage_percent: f32,
     pub memory_total_bytes: u64,
     pub memory_used_bytes: u64,
@@ -118,7 +125,7 @@ impl SystemCollector {
         // Load only what this dashboard slice needs; defer expensive process
         // details and thread enumeration until a dedicated module requests them.
         let mut system = System::new();
-        system.refresh_cpu_usage();
+        system.refresh_cpu_all();
         system.refresh_memory();
         system.refresh_processes_specifics(
             ProcessesToUpdate::All,
@@ -126,6 +133,7 @@ impl SystemCollector {
             ProcessRefreshKind::nothing()
                 .with_cpu()
                 .with_memory()
+                .with_disk_usage()
                 .without_tasks(),
         );
 
@@ -156,6 +164,7 @@ impl SystemCollector {
             ProcessRefreshKind::nothing()
                 .with_cpu()
                 .with_memory()
+                .with_disk_usage()
                 .without_tasks(),
         );
 
@@ -165,6 +174,7 @@ impl SystemCollector {
         }
 
         if self.last_slow_sample.elapsed() >= Duration::from_secs(3) {
+            self.system.refresh_cpu_frequency();
             self.disks.refresh(true);
             self.components.refresh(true);
             self.last_slow_sample = Instant::now();
@@ -204,6 +214,10 @@ impl SystemCollector {
                 name: process.name().to_string_lossy().into_owned(),
                 cpu_percent: telemetry::nonnegative(process.cpu_usage()),
                 memory_bytes: process.memory(),
+                parent_pid: process.parent().map(|pid| pid.as_u32()),
+                runtime_seconds: process.run_time(),
+                read_bytes: process.disk_usage().total_read_bytes,
+                written_bytes: process.disk_usage().total_written_bytes,
             })
             .collect();
         processes.sort_unstable_by_key(|p| (std::cmp::Reverse(p.memory_bytes), p.pid));
@@ -257,6 +271,13 @@ impl SystemCollector {
             kernel_version: self.identity.kernel_version.clone(),
             cpu_count: self.system.cpus().len(),
             cpu_brand,
+            cpu_frequency_mhz: self
+                .system
+                .cpus()
+                .iter()
+                .map(|cpu| cpu.frequency())
+                .collect(),
+            platform: platform::collect(),
             cpu_usage_percent: telemetry::nonnegative(self.system.global_cpu_usage()).min(100.0),
             memory_total_bytes: self.system.total_memory(),
             memory_used_bytes: self.system.used_memory().min(self.system.total_memory()),
@@ -298,6 +319,8 @@ mod tests {
         let mut collector = SystemCollector::new();
         let snapshot = collector.snapshot();
         assert_eq!(snapshot.schema_version, SNAPSHOT_SCHEMA_VERSION);
+        assert_eq!(snapshot.cpu_frequency_mhz.len(), snapshot.cpu_count);
+        assert!(snapshot.processes.len() <= 100);
         assert!(snapshot.cpu_usage_percent.is_finite());
         assert!((0.0..=100.0).contains(&snapshot.cpu_usage_percent));
         assert!(snapshot.memory_used_bytes <= snapshot.memory_total_bytes);
