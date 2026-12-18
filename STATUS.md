@@ -19,3 +19,7 @@ Independent branch experiment/sol-backend from 7c51e9b. Added CPU frequency, pro
 ## CI #6 follow-up
 
 CI #5 on develop passed all jobs. CI #6 on experiment/sol-backend failed formatting on both OSes solely on module ordering; tests and Qt did not run. Corrected order and cached platform inventory on existing five-second refresh cadence instead of reading registry/sysfs each snapshot. CI pending. Active development branch is experiment/sol-backend; user elected to continue Sol development independently. Main and develop unchanged.
+
+## Storage telemetry
+
+CI #7 on d41d84ec: both Rust jobs passed formatting, tests, Clippy and release build; Qt jobs still running at inspection. Added Linux whole-block-device counters from /proc/diskstats, per-second read/write rates and busy percentage, with first sample/reset represented as null. Excludes loop/ram and partitions; logical devices can overlap physical devices, so do not sum. Windows block-device rates not yet implemented. Tests authored, new CI pending. No physical validation. Next: verify CI, expose storage and platform telemetry in Qt.

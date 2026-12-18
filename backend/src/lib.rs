@@ -1,5 +1,6 @@
 pub mod devices;
 pub mod platform;
+pub mod storage;
 pub mod telemetry;
 
 use serde::Serialize;
@@ -65,6 +66,7 @@ pub struct SystemSnapshot {
     pub swap_total_bytes: u64,
     pub swap_used_bytes: u64,
     pub disks: Vec<DiskSnapshot>,
+    pub block_devices: Vec<storage::BlockDevice>,
     pub networks: Vec<NetworkSnapshot>,
     pub processes: Vec<ProcessSnapshot>,
     pub sensors: Vec<SensorSnapshot>,
@@ -119,6 +121,7 @@ pub struct SystemCollector {
     identity: telemetry::Identity,
     last_slow_sample: Instant,
     platform: platform::PlatformSnapshot,
+    storage: storage::Collector,
 }
 
 impl SystemCollector {
@@ -153,6 +156,7 @@ impl SystemCollector {
             identity: telemetry::Identity::collect(),
             last_slow_sample: Instant::now(),
             platform: platform::collect(),
+            storage: storage::Collector::default(),
         }
     }
 
@@ -289,6 +293,7 @@ impl SystemCollector {
             swap_total_bytes: self.system.total_swap(),
             swap_used_bytes: self.system.used_swap().min(self.system.total_swap()),
             disks,
+            block_devices: self.storage.sample(),
             networks,
             processes,
             sensors,
