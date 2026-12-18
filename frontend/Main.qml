@@ -14,6 +14,8 @@ ApplicationWindow {
 
     property string activePage: "Overview"
     property string navigationFilter: ""
+    property string inventoryFilter: ""
+    onActivePageChanged: inventoryFilter = ""
     property color textPrimary: "#cdd6f4"
     property color textMuted: "#9399b2"
     property color surface: "#181825"
@@ -99,28 +101,40 @@ ApplicationWindow {
                             width: parent.width
                     Repeater {
                         model: [
-                            { name: "Overview", glyph: "◫" },
+                            { name: "Overview", glyph: "◫", section: "SYSTEM" },
                             { name: "Performance", glyph: "⌁" },
                             { name: "Hardware", glyph: "▦" },
-                            { name: "Storage", glyph: "▤" },
+                            { name: "Storage", glyph: "▤", section: "RESOURCES" },
                             { name: "Disk activity", glyph: "⌁" },
                             { name: "Network", glyph: "⌘" },
                             { name: "Processes", glyph: "≋" },
-                            { name: "Sensors", glyph: "◉" },
+                            { name: "Sensors", glyph: "◉", section: "DEVICES" },
                             { name: "Live metrics", glyph: "⌁" },
                             { name: "CPU cores", glyph: "▦" },
                             { name: "GPU", glyph: "▣" },
                             { name: "Cooling", glyph: "◉" },
                             { name: "USB", glyph: "↔" },
                             { name: "Displays", glyph: "▭" },
-                            { name: "Gaming", glyph: "◇" },
+                            { name: "Gaming", glyph: "◇", section: "TOOLS" },
                             { name: "Wireless", glyph: "⌁" },
                             { name: "Diagnostics", glyph: "⊙" }
                         ]
-                        delegate: Button {
+                        delegate: ColumnLayout {
                             required property var modelData
                             Layout.fillWidth: true
                             visible: modelData.name.toLowerCase().includes(window.navigationFilter)
+                            spacing: 3
+                            Label {
+                                visible: !!modelData.section && !window.navigationFilter.length
+                                text: modelData.section || ""
+                                color: window.textMuted
+                                font.pixelSize: 9
+                                font.letterSpacing: 1.2
+                                Layout.topMargin: 8
+                                Layout.leftMargin: 10
+                            }
+                            Button {
+                            Layout.fillWidth: true
                             Layout.preferredHeight: 40
                             flat: true
                             onClicked: window.activePage = modelData.name
@@ -150,6 +164,7 @@ ApplicationWindow {
                                     color: window.accent
                                 }
                             }
+                        }
                         }
                     }
 
@@ -504,7 +519,7 @@ ApplicationWindow {
                         model: ["Memory", "CPU", "Read + write", "PID"]
                         Layout.fillWidth: true
                     }
-                    Label { text: "Up to 300 CPU, memory and I/O leaders · read-only"; color: window.textMuted }
+                    Label { text: processList.count + " shown · up to 300 CPU, memory and I/O leaders · read-only"; color: window.textMuted }
                     ListView {
                         id: processList
                         Layout.fillWidth: true
@@ -553,7 +568,18 @@ ApplicationWindow {
                     }
                 }
 
+                TextField {
+                    visible: inventoryPanel.visible
+                    Layout.fillWidth: true
+                    placeholderText: "Filter " + window.activePage.toLowerCase() + "…"
+                    text: window.inventoryFilter
+                    onTextEdited: window.inventoryFilter = text
+                    color: window.textPrimary
+                    background: Rectangle { radius: 8; color: window.surfaceRaised; border.color: window.border }
+                }
+
                 Rectangle {
+                    id: inventoryPanel
                     visible: ["Hardware", "Storage", "Disk activity", "Network", "Sensors", "Live metrics", "CPU cores", "GPU", "Cooling", "USB", "Displays", "Gaming", "Wireless", "Diagnostics"].includes(window.activePage)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -567,7 +593,7 @@ ApplicationWindow {
                         anchors.margins: 16
                         clip: true
                         spacing: 10
-                        model: window.activePage === "Hardware" ? [
+                        property var sourceRows: window.activePage === "Hardware" ? [
                             { title: "Processor", detail: systemMonitor.cpuBrand },
                             { title: "Logical processors", detail: String(systemMonitor.cpuCount) },
                             { title: "Swap", detail: systemMonitor.swapUsage },
@@ -579,7 +605,8 @@ ApplicationWindow {
                             { title: "Firmware", detail: systemMonitor.platformDetails.firmware_version || "Unavailable" },
                             { title: "Power source", detail: systemMonitor.platformDetails.power_source || "Unavailable" },
                             { title: "Battery", detail: typeof systemMonitor.platformDetails.battery_percent === "number" ? systemMonitor.platformDetails.battery_percent + "%" : "Unavailable" }
-                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, extra: "Read IOPS " + (typeof d.read_ops_per_second === "number" ? d.read_ops_per_second.toFixed(1) : "—") + " · Write IOPS " + (typeof d.write_ops_per_second === "number" ? d.write_ops_per_second.toFixed(1) : "—") + " · In flight " + (d.in_flight ?? "—"), samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        ] : window.activePage === "Storage" ? systemMonitor.disks : window.activePage === "Disk activity" ? systemMonitor.blockDevices.map(d => ({title: d.name + (d.transport ? " · " + d.transport : "") + (d.device_kind ? " · " + d.device_kind : "") + (d.removable === true ? " · Removable" : "") + (d.model ? " · " + d.model : "") + (typeof d.capacity_bytes === "number" ? " · " + (d.capacity_bytes / 1073741824).toFixed(0) + " GiB" : ""), detail: "Read " + window.rateText(d.read_bytes_per_second) + " · Write " + window.rateText(d.write_bytes_per_second) + " · Busy " + (typeof d.busy_percent === "number" ? d.busy_percent.toFixed(1) + "%" : "Unavailable"), busy: d.busy_percent, extra: "Read IOPS " + (typeof d.read_ops_per_second === "number" ? d.read_ops_per_second.toFixed(1) : "—") + " · Write IOPS " + (typeof d.write_ops_per_second === "number" ? d.write_ops_per_second.toFixed(1) : "—") + " · In flight " + (d.in_flight ?? "—"), samples: systemMonitor.diskHistory[d.name] || [], rates: systemMonitor.diskRateHistory[d.name] || ({})})) : window.activePage === "Live metrics" ? systemMonitor.hardwareMetrics.map(m => ({title: m.label, detail: m.source + " · " + Number(m.value).toFixed(2) + " " + m.unit})) : window.activePage === "Sensors" ? systemMonitor.sensors.map(s => ({title: s.label, detail: s.temperature_c.toFixed(1) + " °C"})) : window.activePage === "CPU cores" ? systemMonitor.coreUsage.map((v, i) => ({title: "Logical CPU " + i, detail: v.toFixed(1) + "%" + (systemMonitor.cpuFrequency[i] > 0 ? " · " + systemMonitor.cpuFrequency[i] + " MHz" : "")})) : window.activePage === "GPU" ? systemMonitor.gpu : window.activePage === "Cooling" ? systemMonitor.cooling : window.activePage === "USB" ? systemMonitor.usb : window.activePage === "Displays" ? systemMonitor.displays : window.activePage === "Gaming" ? systemMonitor.gaming : window.activePage === "Wireless" ? systemMonitor.wireless : window.activePage === "Diagnostics" ? systemMonitor.diagnostics.concat(systemMonitor.capabilities.map(c => ({title: c.module + " support", detail: c.support}))) : systemMonitor.networks
+                        model: sourceRows.filter(row => [row.title, row.name, row.mount_point, row.detail, row.filesystem].filter(Boolean).join(" ").toLowerCase().includes(window.inventoryFilter.toLowerCase()))
                         ScrollBar.vertical: ScrollBar {}
                         delegate: Rectangle {
                             required property var modelData
@@ -647,7 +674,7 @@ ApplicationWindow {
                                 }
                                 Label {
                                     visible: window.activePage === "Disk activity"
-                                    text: "Read / write · shared automatic scale"
+                                    text: "Read (blue) / Write (lavender) · shared scale"
                                     color: window.blue
                                 }
                                 Canvas {
@@ -710,7 +737,7 @@ ApplicationWindow {
                         Label {
                             anchors.centerIn: parent
                             visible: inventory.count === 0
-                            text: "No data reported by the collector"
+                            text: window.inventoryFilter.length ? "No matching results" : "No data reported by the collector"
                             color: window.textMuted
                         }
                     }
