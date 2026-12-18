@@ -110,13 +110,11 @@ impl Collector {
                     && !name.starts_with("ram")
             })
             .collect();
-        if self
-            .inventory_sampled
-            .map_or(true, |time| {
-                time.elapsed() >= std::time::Duration::from_secs(5)
-            })
-            || current.keys().ne(self.inventory.keys())
-        {
+        let inventory_expired = match self.inventory_sampled {
+            Some(time) => time.elapsed() >= std::time::Duration::from_secs(5),
+            None => true,
+        };
+        if inventory_expired || current.keys().ne(self.inventory.keys()) {
             self.inventory = current
                 .keys()
                 .map(|name| (name.clone(), device_info(name)))
