@@ -113,9 +113,7 @@ fn values(counter: Handle) -> BTreeMap<String, f64> {
     let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
     let items = buffer.as_mut_ptr().cast::<Item>();
     // SAFETY: buffer is aligned and at least size bytes long.
-    if unsafe { PdhGetFormattedCounterArrayW(counter, DOUBLE, &mut size, &mut count, items) }
-        != 0
-    {
+    if unsafe { PdhGetFormattedCounterArrayW(counter, DOUBLE, &mut size, &mut count, items) } != 0 {
         return result;
     }
     let bytes = buffer.len() * 8;
@@ -169,8 +167,7 @@ impl Collector {
             return Vec::new();
         }
         let maps = query.counters.map(values);
-        let names: std::collections::BTreeSet<_> =
-            maps.iter().flat_map(|map| map.keys()).collect();
+        let names: std::collections::BTreeSet<_> = maps.iter().flat_map(|map| map.keys()).collect();
         names
             .into_iter()
             .map(|name| BlockDevice {
