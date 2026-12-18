@@ -156,3 +156,7 @@ CI #59 all four jobs passed at 32d96cb06d3537796d2b4107b695f0d06cba33d69052283f5
 ]
 ```
 No physical tests performed. User explicitly chose to retain all project code and history in Mizzy-Memory; no repository migration.
+
+## Native Linux sensor expansion
+
+Read hwmon fan RPM, temperatures (millidegrees Celsius), power (microwatts) and voltage (millivolts) with explicit unit conversion. Reject malformed channel names and invalid numeric readings. Two unit tests added. Hardware availability varies by driver; Windows live sensors remain unsupported. CI and physical tests pending.

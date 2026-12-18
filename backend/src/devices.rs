@@ -78,6 +78,60 @@ mod linux {
         result
     }
 
+    fn sensor_reading(name: &str, value: Option<String>) -> Option<(String, String)> {
+        let channel = name.strip_suffix("_input")?;
+        let raw: i64 = value?.parse().ok()?;
+        let (prefix, detail) = if channel.starts_with("fan") && raw >= 0 {
+            ("fan", format!("{raw} RPM"))
+        } else if channel.starts_with("temp") {
+            ("temp", format!("{:.1} °C", raw as f64 / 1000.0))
+        } else if channel.starts_with("power") && raw >= 0 {
+            ("power", format!("{:.2} W", raw as f64 / 1_000_000.0))
+        } else if channel.starts_with("in") && raw >= 0 {
+            ("in", format!("{:.3} V", raw as f64 / 1000.0))
+        } else {
+            return None;
+        };
+        let index = channel.strip_prefix(prefix)?;
+        if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        Some((channel.to_owned(), detail))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::sensor_reading;
+
+        #[test]
+        fn converts_hwmon_units() {
+            for (name, raw, expected) in [
+                ("temp1_input", "42500", "42.5 °C"),
+                ("fan2_input", "1200", "1200 RPM"),
+                ("power1_input", "75000000", "75.00 W"),
+                ("in0_input", "1100", "1.100 V"),
+            ] {
+                assert_eq!(
+                    sensor_reading(name, Some(raw.to_owned())).unwrap().1,
+                    expected
+                );
+            }
+        }
+
+        #[test]
+        fn rejects_invalid_sensor_values() {
+            for (name, raw) in [
+                ("fan1_input", "-1"),
+                ("temp1_input", "invalid"),
+                ("temp_input", "1000"),
+                ("fan1_label", "1000"),
+            ] {
+                assert!(sensor_reading(name, Some(raw.to_owned())).is_none());
+            }
+            assert!(sensor_reading("temp1_input", None).is_none());
+        }
+    }
+
     pub fn cooling() -> Vec<DeviceReading> {
         let mut result = Vec::new();
         if let Ok(entries) = fs::read_dir("/sys/class/hwmon") {
@@ -87,13 +141,11 @@ mod linux {
                 if let Ok(files) = fs::read_dir(&path) {
                     for file in files.flatten() {
                         let name = file.file_name().to_string_lossy().into_owned();
-                        if name.starts_with("fan") && name.ends_with("_input") {
-                            if let Some(value) = read(file.path()) {
-                                result.push(DeviceReading {
-                                    title: format!("{chip} · {name}"),
-                                    detail: format!("{value} RPM"),
-                                });
-                            }
+                        if let Some((label, detail)) = sensor_reading(&name, read(file.path())) {
+                            result.push(DeviceReading {
+                                title: format!("{chip} · {label}"),
+                                detail,
+                            });
                         }
                     }
                 }
