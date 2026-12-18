@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: window
@@ -15,7 +16,14 @@ ApplicationWindow {
     property string activePage: "Overview"
     property string navigationFilter: ""
     property string inventoryFilter: ""
-    property bool compactNavigation: width < 1050
+    property bool compactNavigation: width < 1050 || preferences.compactSidebar
+    property bool showOverviewCharts: preferences.showCharts
+    Settings {
+        id: preferences
+        category: "Interface"
+        property bool showCharts: true
+        property bool compactSidebar: false
+    }
     onActivePageChanged: inventoryFilter = ""
     property color textPrimary: "#cdd6f4"
     property color textMuted: "#9399b2"
@@ -126,7 +134,8 @@ ApplicationWindow {
                             { name: "Displays", glyph: "▭" },
                             { name: "Gaming", glyph: "◇", section: "TOOLS" },
                             { name: "Wireless", glyph: "⌁" },
-                            { name: "Diagnostics", glyph: "⊙" }
+                            { name: "Diagnostics", glyph: "⊙" },
+                            { name: "Settings", glyph: "⚙" }
                         ]
                         delegate: ColumnLayout {
                             required property var modelData
@@ -457,7 +466,7 @@ ApplicationWindow {
                     }
                 }
                 GridLayout {
-                    visible: window.activePage === "Overview" && window.height >= 760
+                    visible: window.activePage === "Overview" && window.height >= 760 && window.showOverviewCharts
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     columns: 2
@@ -756,6 +765,33 @@ ApplicationWindow {
                     color: window.textMuted
                 }
 
+                ColumnLayout {
+                    visible: window.activePage === "Settings"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+                    Label { text: "Interface preferences"; color: window.textPrimary; font.pixelSize: 20; font.bold: true }
+                    Switch {
+                        text: "Show overview history charts"
+                        checked: preferences.showCharts
+                        onToggled: preferences.showCharts = checked
+                    }
+                    Switch {
+                        text: "Always use compact navigation"
+                        checked: preferences.compactSidebar
+                        onToggled: preferences.compactSidebar = checked
+                    }
+                    Button {
+                        text: "Restore interface defaults"
+                        onClicked: {
+                            preferences.showCharts = true
+                            preferences.compactSidebar = false
+                        }
+                    }
+                    Label { text: "Preferences are stored locally. No system settings are changed."; color: window.textMuted; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Item { Layout.fillHeight: true }
+                }
+
                 TextField {
                     visible: inventoryPanel.visible
                     Layout.fillWidth: true
@@ -931,7 +967,7 @@ ApplicationWindow {
                     }
                 }
 
-                Item { Layout.fillHeight: true; visible: window.activePage === "Overview" && window.height < 760 }
+                Item { Layout.fillHeight: true; visible: window.activePage === "Overview" && (window.height < 760 || !window.showOverviewCharts) }
 
                 RowLayout {
                     Layout.fillWidth: true

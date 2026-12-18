@@ -111,3 +111,7 @@ Added GPU percentage metric summary from existing typed telemetry and direct nav
 ## Gaming process observations
 
 Added exact case-insensitive matching of known launcher, compatibility runtime and selected game process names in existing sampled process list. Deduplicated names, explicit non-exhaustive limitation; no active-game, FPS or session duration inference. New CI and visual validation pending.
+
+## Local interface preferences
+
+Added Settings page with QtCore Settings persistence for overview charts and compact sidebar, plus restore defaults. No OS settings modified. Requires Qt 6.5+ already declared by project. CI and persistence runtime validation pending.
