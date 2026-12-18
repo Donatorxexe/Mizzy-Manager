@@ -23,6 +23,7 @@ ApplicationWindow {
         category: "Interface"
         property bool showCharts: true
         property bool compactSidebar: false
+        property string accentChoice: "Lavender"
     }
     onActivePageChanged: inventoryFilter = ""
     property color textPrimary: "#cdd6f4"
@@ -30,7 +31,7 @@ ApplicationWindow {
     property color surface: "#181825"
     property color surfaceRaised: "#1e1e2e"
     property color border: "#313244"
-    property color accent: "#cba6f7"
+    property color accent: preferences.accentChoice === "Blue" ? "#89b4fa" : preferences.accentChoice === "Green" ? "#a6e3a1" : preferences.accentChoice === "Peach" ? "#fab387" : "#cba6f7"
     property color green: "#a6e3a1"
     property color blue: "#89b4fa"
     property color peach: "#fab387"
@@ -781,11 +782,18 @@ ApplicationWindow {
                         checked: preferences.compactSidebar
                         onToggled: preferences.compactSidebar = checked
                     }
+                    Label { text: "Accent color"; color: window.textPrimary }
+                    ComboBox {
+                        model: ["Lavender", "Blue", "Green", "Peach"]
+                        currentIndex: Math.max(0, model.indexOf(preferences.accentChoice))
+                        onActivated: preferences.accentChoice = currentText
+                    }
                     Button {
                         text: "Restore interface defaults"
                         onClicked: {
                             preferences.showCharts = true
                             preferences.compactSidebar = false
+                            preferences.accentChoice = "Lavender"
                         }
                     }
                     Label { text: "Preferences are stored locally. No system settings are changed."; color: window.textMuted; wrapMode: Text.WordWrap; Layout.fillWidth: true }

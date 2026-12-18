@@ -115,3 +115,7 @@ Added exact case-insensitive matching of known launcher, compatibility runtime a
 ## Local interface preferences
 
 Added Settings page with QtCore Settings persistence for overview charts and compact sidebar, plus restore defaults. No OS settings modified. Requires Qt 6.5+ already declared by project. CI and persistence runtime validation pending.
+
+## Accent preference
+
+Added persisted choice of Lavender, Blue, Green or Peach accent for accent-bound controls and charts. Fixed theme surfaces remain Catppuccin Mocha. Restore defaults includes accent. CI and persistence validation pending.
