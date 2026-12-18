@@ -31,9 +31,9 @@ All seven blocks remain open. This review supersedes earlier priority notes.
 | Backend | Typed snapshots, process selection, disk rates and inventory | Physical disk replacement, GPU and Windows hardware coverage |
 | Interface | Navigation, charts, responsive sidebar and settings | Visual checks at small sizes, keyboard and accessibility review |
 | Gaming | Live grouped activity, filtering, GPU summary and PATH inventory | Real launcher and game checks, truncated names, launcher integration |
-| Performance | Cached inventory, bounded histories and configurable sampling | Measure CPU, memory and collection latency across all four intervals |
-| Settings | Local preferences, reset and asynchronous interval changes | Persistence across restarts and platform-specific smoke results |
+| Performance | Cached inventory, measured history span, [four-interval CI baseline](PERFORMANCE.md) | Sustained CPU and memory measurements including UI during gameplay |
+| Settings | Local preferences, reset and asynchronous interval changes | Native desktop persistence checks beyond offscreen tests |
 | Distribution | Archive bundles | AppImage, Windows installer and clean-machine tests |
-| Quality | Rust and Qt tests, cross-platform workflow and smoke diagnostics | Verify current Actions runs and investigate any failures before release |
+| Quality | Rust and Qt tests, cross-platform workflow and smoke diagnostics | Long-running stability and release audit |
 
-Immediate priority is recovering verified Linux and Windows test results. No release or merge to main is implied.
+Verified all four jobs on CI #43–45. Next priorities are sustained performance, real game detection and distribution checks. No release or merge to main is implied.
