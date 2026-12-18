@@ -323,7 +323,9 @@ fn select_processes(mut processes: Vec<ProcessSnapshot>) -> Vec<ProcessSnapshot>
         selected.insert(process.pid, process.clone());
     }
     processes.sort_unstable_by(|a, b| {
-        b.cpu_percent.total_cmp(&a.cpu_percent).then(a.pid.cmp(&b.pid))
+        b.cpu_percent
+            .total_cmp(&a.cpu_percent)
+            .then(a.pid.cmp(&b.pid))
     });
     for process in processes.iter().take(100) {
         selected.insert(process.pid, process.clone());

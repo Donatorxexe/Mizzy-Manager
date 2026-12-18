@@ -173,10 +173,18 @@ impl Collector {
                         .inventory
                         .get(name)
                         .and_then(|info| info.capacity_bytes),
-                    logical_sector_bytes: self.inventory.get(name).and_then(|info| info.logical_sector_bytes),
-                    physical_sector_bytes: self.inventory.get(name).and_then(|info| info.physical_sector_bytes),
-                    read_ops_per_second: prior.and_then(|(p, t)| rate(counters.read_ops, p.read_ops, t)),
-                    write_ops_per_second: prior.and_then(|(p, t)| rate(counters.write_ops, p.write_ops, t)),
+                    logical_sector_bytes: self
+                        .inventory
+                        .get(name)
+                        .and_then(|info| info.logical_sector_bytes),
+                    physical_sector_bytes: self
+                        .inventory
+                        .get(name)
+                        .and_then(|info| info.physical_sector_bytes),
+                    read_ops_per_second: prior
+                        .and_then(|(p, t)| rate(counters.read_ops, p.read_ops, t)),
+                    write_ops_per_second: prior
+                        .and_then(|(p, t)| rate(counters.write_ops, p.write_ops, t)),
                     in_flight: counters.in_flight,
                     read_bytes: counters.read,
                     written_bytes: counters.written,
