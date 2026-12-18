@@ -13,6 +13,8 @@ ApplicationWindow {
     title: "Mizzy Manager"
     color: "#11111b"
 
+    readonly property string historyLabel: !systemMonitor.live ? "Offline" :
+        systemMonitor.cpuHistory.length + "/60 samples · " + systemMonitor.historySeconds.toFixed(1) + " s"
     property string activePage: "Overview"
     property string navigationFilter: ""
     property string inventoryFilter: ""
@@ -546,7 +548,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     Label { text: modelData.title; color: window.textMuted; font.pixelSize: 10; font.bold: true }
                                     Item { Layout.fillWidth: true }
-                                    Label { text: "60 samples · ~" + (59 * systemMonitor.samplingInterval / 1000).toFixed(1) + " s"; color: window.textMuted; font.pixelSize: 9 }
+                                    Label { text: window.historyLabel; color: window.textMuted; font.pixelSize: 9 }
                                 }
                                 Canvas {
                                     Layout.fillWidth: true
@@ -598,8 +600,24 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     spacing: 12
                     Label {
-                        text: "Last 60 samples · " + (systemMonitor.samplingInterval / 1000) + " s interval"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: window.historyLabel + " · Target " + systemMonitor.samplingInterval + " ms"
                         color: window.textMuted
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: window.textPrimary
+                        text: {
+                            if (!systemMonitor.live) return "Collector unavailable"
+                            const cpu = systemMonitor.collectorCpu
+                            const ram = systemMonitor.collectorMemoryMiB
+                            const duration = systemMonitor.collectionDurationMs
+                            return "Collector   CPU " + (cpu >= 0 ? cpu.toFixed(1) + "%" : "—") +
+                                "   ·   RAM " + (ram >= 0 ? ram.toFixed(1) + " MiB" : "—") +
+                                "   ·   Collection " + (duration >= 0 ? duration.toFixed(1) + " ms" : "—")
+                        }
                     }
                     Repeater {
                         model: [

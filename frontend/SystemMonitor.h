@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QElapsedTimer>
+#include <QList>
 #include <QObject>
 #include <QProcess>
 #include <QString>
@@ -12,6 +14,9 @@ class SystemMonitor final : public QObject
     Q_OBJECT
     Q_PROPERTY(int samplingInterval READ samplingInterval NOTIFY samplingIntervalChanged)
     Q_PROPERTY(bool live READ live NOTIFY statusChanged)
+    Q_PROPERTY(double collectorCpu READ collectorCpu NOTIFY metricsChanged)
+    Q_PROPERTY(double collectorMemoryMiB READ collectorMemoryMiB NOTIFY metricsChanged)
+    Q_PROPERTY(double historySeconds READ historySeconds NOTIFY metricsChanged)
     Q_PROPERTY(double collectionDurationMs READ collectionDurationMs NOTIFY metricsChanged)
     Q_PROPERTY(QVariantList capabilities READ capabilities NOTIFY metricsChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
@@ -56,6 +61,11 @@ public:
 
     int samplingInterval() const { return m_samplingInterval; }
     bool live() const { return m_status.startsWith(QStringLiteral("Connected")); }
+    double collectorCpu() const { return m_collectorCpu; }
+    double collectorMemoryMiB() const { return m_collectorMemoryMiB; }
+    double historySeconds() const {
+        return m_arrivals.size() < 2 ? 0.0 : (m_arrivals.last() - m_arrivals.first()) / 1000.0;
+    }
     double collectionDurationMs() const { return m_collectionDurationMs; }
     QVariantList capabilities() const { return m_capabilities; }
     QString status() const { return m_status; }
@@ -117,6 +127,10 @@ private:
     void consumeBytes(const QByteArray &bytes);
     QString findBackend(const QString &requestedPath) const;
 
+    QElapsedTimer m_clock;
+    QList<qint64> m_arrivals;
+    double m_collectorCpu = -1;
+    double m_collectorMemoryMiB = -1;
     double m_collectionDurationMs = -1;
     QVariantList m_capabilities;
     QVariantList m_cpuHistory, m_memoryHistory;

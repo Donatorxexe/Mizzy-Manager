@@ -11,6 +11,7 @@
 SystemMonitor::SystemMonitor(QObject *parent)
     : QObject(parent)
 {
+    m_clock.start();
     m_killTimeout.setSingleShot(true);
     connect(&m_killTimeout, &QTimer::timeout, &m_process, &QProcess::kill);
     m_restart.setSingleShot(true);
@@ -75,6 +76,9 @@ void SystemMonitor::start(const QString &backendPath)
     m_discardOversizedLine = false;
     m_cpuHistory.clear();
     m_memoryHistory.clear();
+    m_arrivals.clear();
+    m_collectorCpu = -1;
+    m_collectorMemoryMiB = -1;
     m_collectionDurationMs = -1;
     m_capabilities.clear();
     m_platformDetails.clear();
@@ -219,6 +223,10 @@ void SystemMonitor::consumeLine(const QByteArray &line)
         return;
     }
 
+    const double ownCpu = data.value(QStringLiteral("collector_cpu_percent")).toDouble(-1);
+    const double ownBytes = data.value(QStringLiteral("collector_memory_bytes")).toDouble(-1);
+    m_collectorCpu = qIsFinite(ownCpu) && ownCpu >= 0 ? ownCpu : -1;
+    m_collectorMemoryMiB = qIsFinite(ownBytes) && ownBytes >= 0 ? ownBytes / 1048576.0 : -1;
     const double duration = data.value(QStringLiteral("collection_duration_ms")).toDouble(-1);
     m_collectionDurationMs = qIsFinite(duration) && duration >= 0 ? duration : -1;
     m_capabilities = data.value(QStringLiteral("capabilities")).toArray().toVariantList();
@@ -296,10 +304,14 @@ void SystemMonitor::consumeLine(const QByteArray &line)
     m_diagnostics = data.value(QStringLiteral("diagnostics")).toArray().toVariantList();
     m_cpuPercent = cpu;
     m_memoryPercent = 100.0 * memoryUsed / memoryTotal;
+    m_arrivals.append(m_clock.elapsed());
     m_cpuHistory.append(m_cpuPercent);
     m_memoryHistory.append(m_memoryPercent);
-    while (m_cpuHistory.size() > 60) m_cpuHistory.removeFirst();
-    while (m_memoryHistory.size() > 60) m_memoryHistory.removeFirst();
+    if (m_arrivals.size() > 60) {
+        m_arrivals.removeFirst();
+        m_cpuHistory.removeFirst();
+        m_memoryHistory.removeFirst();
+    }
     m_watchdog.start(qMax(5000, m_samplingInterval * 3));
     m_cpuUsage = QString::number(cpu, 'f', 1) + QStringLiteral("%");
     const double usedGiB = memoryUsed / (1024.0 * 1024.0 * 1024.0);

@@ -39,6 +39,7 @@ private slots:
         QCOMPARE(monitor.m_process.program(), program);
         QCOMPARE(monitor.m_process.arguments().last(), QStringLiteral("2000"));
         QVERIFY(monitor.cpuHistory().isEmpty());
+        QVERIFY(monitor.m_arrivals.isEmpty());
         QVERIFY(!monitor.m_killTimeout.isActive());
         QVERIFY(!monitor.m_restarting);
         monitor.stop();
@@ -170,11 +171,30 @@ private slots:
         QVERIFY(monitor.diskRateHistory().isEmpty());
     }
 
+    void collectorCountersAndTimeSpan()
+    {
+        SystemMonitor monitor;
+        const QByteArray base = R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3)";
+        monitor.consumeLine(base + R"(,"collector_cpu_percent":0,"collector_memory_bytes":1572864})");
+        QCOMPARE(monitor.collectorCpu(), 0.0);
+        QCOMPARE(monitor.collectorMemoryMiB(), 1.5);
+        QCOMPARE(monitor.historySeconds(), 0.0);
+        monitor.consumeLine("invalid");
+        QCOMPARE(monitor.m_arrivals.size(), qsizetype(1));
+        monitor.consumeLine(base + R"(,"collector_cpu_percent":-3,"collector_memory_bytes":null})");
+        QCOMPARE(monitor.collectorCpu(), -1.0);
+        QCOMPARE(monitor.collectorMemoryMiB(), -1.0);
+        QCOMPARE(monitor.m_arrivals.size(), qsizetype(2));
+        monitor.m_arrivals = {100, 2350};
+        QCOMPARE(monitor.historySeconds(), 2.25);
+    }
+
     void historyIsBounded()
     {
         SystemMonitor monitor;
         for (int i = 0; i < 75; ++i)
             monitor.consumeLine(R"({"schema_version":1,"cpu_usage_percent":25,"memory_total_bytes":100,"memory_used_bytes":50,"process_count":3})");
+        QCOMPARE(monitor.m_arrivals.size(), qsizetype(60));
         QCOMPARE(monitor.cpuHistory().size(), qsizetype(60));
         QCOMPARE(monitor.memoryHistory().size(), qsizetype(60));
     }
