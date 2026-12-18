@@ -2,7 +2,7 @@ use mizzy_manager_backend::SystemCollector;
 use std::env;
 use std::io::{self, Write};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 struct Options {
     watch: bool,
@@ -66,6 +66,10 @@ Options:
     })
 }
 
+fn remaining_delay(interval: Duration, work: Duration) -> Duration {
+    interval.saturating_sub(work)
+}
+
 fn main() {
     let options = match parse_options() {
         Ok(options) => options,
@@ -78,6 +82,7 @@ fn main() {
     let mut collector = SystemCollector::new();
     let mut remaining = options.samples;
     loop {
+        let cycle = Instant::now();
         let snapshot = collector.snapshot();
         let stdout = io::stdout();
         let mut output = stdout.lock();
@@ -109,6 +114,26 @@ fn main() {
                 break;
             }
         }
-        thread::sleep(options.interval);
+        // Include encoding and pipe backpressure. Never replay missed ticks.
+        let delay = remaining_delay(options.interval, cycle.elapsed());
+        if !delay.is_zero() {
+            thread::sleep(delay);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cadence_accounts_for_work_and_overruns() {
+        for ms in [500, 1000, 2000, 3000] {
+            let interval = Duration::from_millis(ms);
+            let work = Duration::from_millis(37);
+            assert_eq!(remaining_delay(interval, work) + work, interval);
+            assert_eq!(remaining_delay(interval, interval), Duration::ZERO);
+            assert_eq!(remaining_delay(interval, interval + work), Duration::ZERO);
+        }
     }
 }

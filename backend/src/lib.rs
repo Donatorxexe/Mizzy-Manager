@@ -83,6 +83,8 @@ pub struct SystemSnapshot {
     pub wireless: Vec<devices::DeviceReading>,
     pub diagnostics: Vec<devices::DeviceReading>,
     pub hardware_metrics: Vec<telemetry::HardwareMetric>,
+    pub collector_cpu_percent: Option<f32>,
+    pub collector_memory_bytes: Option<u64>,
     pub collection_duration_ms: f64,
     pub capabilities: Vec<telemetry::Capability>,
 }
@@ -233,6 +235,10 @@ impl SystemCollector {
                 written_bytes: process.disk_usage().total_written_bytes,
             })
             .collect();
+        let own_pid = sysinfo::Pid::from_u32(std::process::id());
+        let own = self.system.process(own_pid);
+        let collector_cpu_percent = own.map(|p| telemetry::nonnegative(p.cpu_usage()));
+        let collector_memory_bytes = own.map(|p| p.memory());
         let gaming_activity = gaming::summarize(&processes);
         processes = select_processes(processes);
         let sensors = self
@@ -313,6 +319,8 @@ impl SystemCollector {
             gaming: self.inventory.gaming.clone(),
             wireless: self.inventory.wireless.clone(),
             diagnostics: self.inventory.diagnostics.clone(),
+            collector_cpu_percent,
+            collector_memory_bytes,
             collection_duration_ms: started.elapsed().as_secs_f64() * 1000.0,
             capabilities: telemetry::capabilities(),
         }

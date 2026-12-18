@@ -62,6 +62,19 @@ jobs:
       - name: Build release
         working-directory: "source/backend"
         run: cargo build --release
+      - name: Test benchmark calculations
+        working-directory: source/tools
+        run: python -m unittest -v test_benchmark_collector
+      - name: Measure release collector at all interface intervals
+        working-directory: source
+        timeout-minutes: 5
+        run: python tools/benchmark_collector.py --samples 5 --output collector.json
+      - name: Upload aggregate collector measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: collector-performance-${{ runner.os }}
+          path: source/collector.json
+          if-no-files-found: error
       - name: Upload backend executable
         uses: actions/upload-artifact@v4
         with:
