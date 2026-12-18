@@ -107,3 +107,7 @@ Gaming page now shows live system-wide CPU/RAM/process summary alongside existin
 ## Gaming GPU summary
 
 Added GPU percentage metric summary from existing typed telemetry and direct navigation to GPU details. Missing readings explicitly unavailable; no FPS or active game claim. CI/visual validation pending.
+
+## Gaming process observations
+
+Added exact case-insensitive matching of known launcher, compatibility runtime and selected game process names in existing sampled process list. Deduplicated names, explicit non-exhaustive limitation; no active-game, FPS or session duration inference. New CI and visual validation pending.

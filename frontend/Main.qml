@@ -722,6 +722,32 @@ ApplicationWindow {
                         Button { text: "Open GPU details"; onClicked: window.activePage = "GPU" }
                     }
                 }
+                Rectangle {
+                    visible: window.activePage === "Gaming"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 112
+                    radius: 12
+                    color: window.surfaceRaised
+                    border.color: window.border
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        Label { text: "OBSERVED GAMING PROCESSES"; color: window.textMuted; font.pixelSize: 10; font.bold: true }
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            wrapMode: Text.Wrap
+                            color: window.textPrimary
+                            text: {
+                                if (!systemMonitor.live) return "Collector unavailable"
+                                const names = ["steam", "steam.exe", "lutris", "heroic", "heroic.exe", "gamescope", "wine", "wine64", "wineserver", "gamemoded", "beamng.drive.x64.exe", "beamng.drive.x64", "rocketleague.exe", "fifa22.exe"]
+                                const observed = systemMonitor.processes.filter(p => names.includes(String(p.name).toLowerCase()))
+                                return observed.length ? [...new Set(observed.map(p => p.name))].join(" · ") : "No known gaming processes in the sampled list"
+                            }
+                        }
+                        Label { text: "Name matching only · sampled process list, not exhaustive"; color: window.textMuted; font.pixelSize: 10 }
+                    }
+                }
                 Label {
                     visible: window.activePage === "Gaming"
                     Layout.fillWidth: true
