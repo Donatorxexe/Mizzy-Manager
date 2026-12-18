@@ -21,3 +21,19 @@ Backend, interface, gaming, settings and performance foundations are implemented
 ## Windows style compatibility and isolated smoke settings
 
 CI #39 and #40 captured actual smoke exit 4 and Qt warnings that native controls reject custom background/contentItem. Select Basic explicitly before QML engine creation for both platforms, preserving custom controls and strict warnings. Smoke uses temporary INI user settings to avoid changing real preferences. New CI pending; no claim of green or physical visual validation.
+
+## Current acceptance review (2026-12-18)
+
+All seven blocks remain open. This review supersedes earlier priority notes.
+
+| Block | Implemented | Remaining evidence or work |
+| --- | --- | --- |
+| Backend | Typed snapshots, process selection, disk rates and inventory | Physical disk replacement, GPU and Windows hardware coverage |
+| Interface | Navigation, charts, responsive sidebar and settings | Visual checks at small sizes, keyboard and accessibility review |
+| Gaming | Live grouped activity, filtering, GPU summary and PATH inventory | Real launcher and game checks, truncated names, launcher integration |
+| Performance | Cached inventory, bounded histories and configurable sampling | Measure CPU, memory and collection latency across all four intervals |
+| Settings | Local preferences, reset and asynchronous interval changes | Persistence across restarts and platform-specific smoke results |
+| Distribution | Archive bundles | AppImage, Windows installer and clean-machine tests |
+| Quality | Rust and Qt tests, cross-platform workflow and smoke diagnostics | Verify current Actions runs and investigate any failures before release |
+
+Immediate priority is recovering verified Linux and Windows test results. No release or merge to main is implied.
