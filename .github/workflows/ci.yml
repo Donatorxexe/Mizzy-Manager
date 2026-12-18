@@ -163,7 +163,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:QT_QPA_PLATFORM = "offscreen"
           $env:QT_QUICK_BACKEND = "software"
-          $process = Start-Process -FilePath "bundle-windows/mizzy-manager-ui.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          $env:QT_FORCE_STDERR_LOGGING = "1"
+          $process = Start-Process -FilePath "bundle-windows/mizzy-manager-ui.exe" -ArgumentList "--smoke-test" -RedirectStandardOutput smoke-stdout.log -RedirectStandardError smoke-stderr.log -Wait -PassThru
+          Get-Content smoke-stdout.log
+          Get-Content smoke-stderr.log
+          Write-Host "Frontend smoke exit code: $($process.ExitCode)"
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
           python "source/tools/bundle_manifest.py" bundle-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

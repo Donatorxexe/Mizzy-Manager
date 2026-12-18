@@ -143,3 +143,7 @@ Skip process filtering/sorting outside Processes and inventory model constructio
 ## Configurable sampling cadence
 
 Added persisted 500/1000/2000/3000 ms sampling selection, bounded C++ setter, restart on live interval change and watchdog scaled to at least three intervals (minimum 5 seconds). Default remains 1 second. Changing interval resets histories; 60 samples no longer imply 60 seconds. CI #34 all jobs passed, #35–37 pending. New revision not validated or benchmarked.
+
+## CI #35 Windows smoke diagnostic
+
+CI #35 Windows frontend failed after deployment during smoke execution; workflow reports exit 1, no QML error text captured. Exact cause unconfirmed. Enable Qt stderr logging and redirect/print both streams and actual process exit code in Windows workflow. Strict QML test retained. Defer feature work until diagnostic run. CI #34 successful; #36–38 pending.
