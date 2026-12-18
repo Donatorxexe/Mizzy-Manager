@@ -252,3 +252,7 @@ All three runs failed on the same rustfmt diskseq path wrapping before compilati
 ## Overview live charts
 
 Added CPU/RAM history cards using existing bounded 60-sample histories, fixed percentage scale, invalid sample gaps and tap navigation to Performance. Charts hidden below 760 px window height to preserve compact layout. Clamped memory bar. CI #24 pending at observation; new revision and visual layout unvalidated.
+
+## Compact layout and process readability
+
+Responsive sidebar/workspace margins, compact welcome banner, tighter overview spacing, process column headers and empty state, live collector footer instead of stale build number. CI #24 both Rust jobs passed; Qt pending; #25 pending. New UI revision requires visual validation.

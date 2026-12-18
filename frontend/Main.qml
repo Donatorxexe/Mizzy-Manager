@@ -15,6 +15,7 @@ ApplicationWindow {
     property string activePage: "Overview"
     property string navigationFilter: ""
     property string inventoryFilter: ""
+    property bool compactNavigation: width < 1050
     onActivePageChanged: inventoryFilter = ""
     property color textPrimary: "#cdd6f4"
     property color textMuted: "#9399b2"
@@ -43,13 +44,13 @@ ApplicationWindow {
 
             // Navigation rail
             Rectangle {
-                Layout.preferredWidth: 238
+                Layout.preferredWidth: window.compactNavigation ? 184 : 238
                 Layout.fillHeight: true
                 color: "#181825"
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 22
+                    anchors.margins: window.compactNavigation ? 12 : 22
                     spacing: 8
 
                     RowLayout {
@@ -193,7 +194,7 @@ ApplicationWindow {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.margins: 20
+                Layout.margins: window.compactNavigation ? 12 : 20
                 spacing: 12
 
                 RowLayout {
@@ -245,7 +246,7 @@ ApplicationWindow {
                     color: "#211d30"
                     border.color: "#403451"
                     visible: window.activePage === "Overview"
-                    implicitHeight: 82
+                    implicitHeight: window.height < 760 ? 64 : 82
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 22
@@ -293,8 +294,8 @@ ApplicationWindow {
                     visible: window.activePage === "Overview"
                     Layout.fillWidth: true
                     columns: 2
-                    columnSpacing: 16
-                    rowSpacing: 16
+                    columnSpacing: 12
+                    rowSpacing: 10
 
                     // CPU card
                     Rectangle {
@@ -592,6 +593,15 @@ ApplicationWindow {
                         Layout.fillWidth: true
                     }
                     Label { text: processList.count + " shown · up to 300 CPU, memory and I/O leaders · read-only"; color: window.textMuted }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        Label { text: "PID"; color: window.textMuted; Layout.preferredWidth: 65; font.bold: true }
+                        Label { text: "PROCESS"; color: window.textMuted; Layout.fillWidth: true; font.bold: true }
+                        Label { text: "CPU"; color: window.blue; Layout.preferredWidth: 80; font.bold: true }
+                        Label { text: "RAM"; color: window.accent; Layout.preferredWidth: 100; font.bold: true }
+                    }
                     ListView {
                         id: processList
                         Layout.fillWidth: true
@@ -605,6 +615,12 @@ ApplicationWindow {
                             return b.memory_bytes - a.memory_bytes || a.pid - b.pid
                         })
                         ScrollBar.vertical: ScrollBar {}
+                        Label {
+                            anchors.centerIn: parent
+                            visible: processList.count === 0
+                            text: systemMonitor.live ? "No matching processes" : "Collector unavailable"
+                            color: window.textMuted
+                        }
                         delegate: Rectangle {
                             required property var modelData
                             width: processList.width
@@ -821,7 +837,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Label { text: "MIZZY MANAGER  /  EVOLUTION 2.0"; color: "#6c7086"; font.pixelSize: 9; font.letterSpacing: 1.1 }
                     Item { Layout.fillWidth: true }
-                    Label { text: "CATPPUCCIN MOCHA  •  BUILD 0.9"; color: "#6c7086"; font.pixelSize: 9; font.letterSpacing: 0.7 }
+                    Label { text: systemMonitor.live ? "COLLECTOR CONNECTED" : "COLLECTOR OFFLINE"; color: "#6c7086"; font.pixelSize: 9; font.letterSpacing: 0.7 }
                 }
             }
         }
